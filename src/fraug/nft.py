@@ -1,0 +1,297 @@
+"""The NFT collection on Cardano (POLICY_ID below): asset IDs, the index, and NFT images.
+
+Reads public data only (Koios API + IPFS gateways), never signs or sends anything on-chain.
+Assets are only ever named by ID (asset1... fingerprint or hex), never by readable name.
+"""
+
+import hashlib
+import json
+import random
+import re
+import time
+from collections.abc import Callable
+from dataclasses import dataclass
+from pathlib import Path
+
+POLICY_ID = "e97a1fdfdac2c03b7dd3195e8781f6569755bcf8035a4a54955d210b"
+KOIOS = "https://api.koios.rest/api/v1"
+# Public gateways rate-limit; try them in order.
+IPFS_GATEWAYS = (
+    # Tested 2026-11-26: these served images while the Protocol Labs gateways below
+    # (ipfs.io, dweb.link, w3s.link, nftstorage.link share one rate limit) answered 429.
+    "https://ipfs.blockfrost.dev/ipfs/",
+    "https://ipfs.filebase.io/ipfs/",
+    "https://gw.ipfs-lens.dev/ipfs/",
+    "https://gateway.pinata.cloud/ipfs/",
+    "https://ipfs.io/ipfs/",
+    "https://dweb.link/ipfs/",
+)
+# Public gateways and Koios answer 429 under load; wait and try again this many rounds.
+RETRY_WAITS_S = (3, 8, 20, 45)
+_PAGE = 1000
+_HEX = re.compile(r"^[0-9a-f]*$")
+_BECH32 = "qpzry9x8gf2tvdw0s3jn54khce6mua7l"
+
+GetJson = Callable[..., object]  # (url, params=None, json_body=None) -> parsed JSON
+GetBytes = Callable[[str], bytes]
+
+
+# --- CIP-14 fingerprints (bech32 of blake2b-160(policy || name)) ---------------------------
+
+
+def _polymod(values: list[int]) -> int:
+    gen = (0x3B6A57B2, 0x26508E6D, 0x1EA119FA, 0x3D4233DD, 0x2A1462B3)
+    chk = 1
+    for value in values:
+        top = chk >> 25
+        chk = (chk & 0x1FFFFFF) << 5 ^ value
+        for i in range(5):
+            chk ^= gen[i] if (top >> i) & 1 else 0
+    return chk
+
+
+def _hrp_expand(hrp: str) -> list[int]:
+    return [ord(c) >> 5 for c in hrp] + [0] + [ord(c) & 31 for c in hrp]
+
+
+def _to_5bit(data: bytes) -> list[int]:
+    acc, bits, out = 0, 0, []
+    for byte in data:
+        acc = (acc << 8) | byte
+        bits += 8
+        while bits >= 5:
+            bits -= 5
+            out.append((acc >> bits) & 31)
+    if bits:
+        out.append((acc << (5 - bits)) & 31)
+    return out
+
+
+def fingerprint(policy_hex: str, name_hex: str) -> str:
+    digest = hashlib.blake2b(bytes.fromhex(policy_hex + name_hex), digest_size=20).digest()
+    data = _to_5bit(digest)
+    polymod = _polymod(_hrp_expand("asset") + data + [0] * 6) ^ 1
+    checksum = [(polymod >> 5 * (5 - i)) & 31 for i in range(6)]
+    return "asset1" + "".join(_BECH32[d] for d in data + checksum)
+
+
+def _valid_fingerprint(text: str) -> bool:
+    if not text.startswith("asset1") or len(text) != 44:
+        return False
+    data = text[6:]
+    if any(c not in _BECH32 for c in data):
+        return False
+    return _polymod(_hrp_expand("asset") + [_BECH32.index(c) for c in data]) == 1
+
+
+# --- parsing what the user typed -------------------------------------------------------------
+
+_BAD_ID = (
+    "That isn't an asset ID from the collection. Paste the asset1… fingerprint, the full unit hex "
+    "(policy + asset name), or the asset name hex."
+)
+
+
+def parse_asset_id(text: str) -> tuple[str, str]:
+    """Return ("fingerprint", fp) or ("name", name_hex). Raises ValueError otherwise."""
+    value = text.strip().lower()
+    if value.startswith("asset1"):
+        if _valid_fingerprint(value):
+            return ("fingerprint", value)
+        raise ValueError(_BAD_ID)
+    if not value or not _HEX.match(value) or len(value) % 2:
+        raise ValueError(_BAD_ID)
+    if len(value) > 64:  # policy (56) + name; names are at most 32 bytes (64 hex)
+        policy, name = value[:56], value[56:]
+        if policy != POLICY_ID:
+            raise ValueError("That asset is from another collection.")
+        if not name or len(name) > 64:
+            raise ValueError(_BAD_ID)
+        return ("name", name)
+    if len(value) == 56 and value == POLICY_ID:
+        raise ValueError("That's the collection's policy ID. Paste one asset's ID instead.")
+    return ("name", value)
+
+
+# --- the collection --------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class Asset:
+    fingerprint: str
+    name_hex: str
+
+    @property
+    def unit(self) -> str:
+        return POLICY_ID + self.name_hex
+
+
+class Collection:
+    def __init__(
+        self,
+        cache_dir: Path,
+        *,
+        get_json: GetJson,
+        get_bytes: GetBytes,
+        retry_waits: tuple[float, ...] = RETRY_WAITS_S,
+        sleep=time.sleep,
+    ):
+        self.cache_dir = Path(cache_dir)
+        self._get_json = get_json
+        self._get_bytes = get_bytes
+        self.retry_waits = retry_waits
+        self._sleep = sleep
+        self._index: list[Asset] | None = None
+
+    def index(self) -> list[Asset]:
+        if self._index is None:
+            path = self.cache_dir / "index.json"
+            if path.exists():
+                rows = json.loads(path.read_text())
+                unique = {r["fingerprint"]: r for r in rows}
+                if len(unique) != len(rows):  # an old cache with duplicates: fetch it again
+                    rows = self._download_index()
+                    path.write_text(json.dumps(rows))
+            else:
+                rows = self._download_index()
+                self.cache_dir.mkdir(parents=True, exist_ok=True)
+                path.write_text(json.dumps(rows))
+            self._index = [Asset(r["fingerprint"], r["name_hex"]) for r in rows]
+        return self._index
+
+    def _download_index(self) -> list[dict]:
+        """Every asset once. Pages are requested in a fixed order (without one, Koios pages
+        overlap: the first cache had 706 duplicates and was missing as many assets)."""
+        seen: dict[str, dict] = {}
+        offset = 0
+        while True:
+            page = self._get_json(
+                f"{KOIOS}/policy_asset_list",
+                params={
+                    "_asset_policy": POLICY_ID,
+                    "order": "asset_name.asc",
+                    "offset": offset,
+                    "limit": _PAGE,
+                },
+            )
+            for r in page:
+                if r.get("asset_name"):  # skip the nameless royalty token
+                    seen[r["fingerprint"]] = {
+                        "fingerprint": r["fingerprint"],
+                        "name_hex": r["asset_name"],
+                    }
+            if len(page) < _PAGE:
+                return sorted(seen.values(), key=lambda row: row["name_hex"])
+            offset += _PAGE
+
+    def resolve(self, text: str) -> Asset:
+        kind, value = parse_asset_id(text)
+        for asset in self.index():
+            if (kind == "fingerprint" and asset.fingerprint == value) or (
+                kind == "name" and asset.name_hex == value
+            ):
+                return asset
+        raise ValueError("That asset isn't in the collection.")
+
+    def random(self, rng: random.Random | None = None) -> Asset:
+        return (rng or random).choice(self.index())
+
+    def is_cached(self, asset: Asset) -> bool:
+        return (self.cache_dir / f"{asset.fingerprint}.png").exists() and (
+            self.cache_dir / f"{asset.fingerprint}.json"
+        ).exists()
+
+    def fetch(self, asset: Asset) -> tuple[bytes, list[str]]:
+        """The NFT's image bytes and trait list, downloaded once then cached."""
+        image_path = self.cache_dir / f"{asset.fingerprint}.png"
+        meta_path = self.cache_dir / f"{asset.fingerprint}.json"
+        if image_path.exists() and meta_path.exists():
+            return image_path.read_bytes(), json.loads(meta_path.read_text())["traits"]
+
+        info = self._koios(
+            f"{KOIOS}/asset_info", json_body={"_asset_list": [[POLICY_ID, asset.name_hex]]}
+        )
+        if not info:
+            raise ValueError("The blockchain lookup found nothing for that asset.")
+        cid, traits = _image_and_traits(info[0], asset.name_hex)
+        image = self._download_ipfs(cid)
+
+        self.cache_dir.mkdir(parents=True, exist_ok=True)
+        image_path.write_bytes(image)
+        meta_path.write_text(json.dumps({"unit": asset.unit, "cid": cid, "traits": traits}))
+        return image, traits
+
+    def _download_ipfs(self, cid: str) -> bytes:
+        errors = []
+        for wait in (0, *self.retry_waits):
+            if wait:
+                self._sleep(wait)
+            for gateway in IPFS_GATEWAYS:
+                try:
+                    return self._get_bytes(gateway + cid)
+                except Exception as error:  # noqa: BLE001 - try the next gateway
+                    errors.append(f"{gateway.split('/')[2]}: {str(error)[:80]}")
+        raise RuntimeError("Couldn't download the NFT image. " + "; ".join(errors[-6:]))
+
+    def _koios(self, url: str, **kwargs):
+        """Koios call that waits and retries when rate-limited."""
+        for wait in (0, *self.retry_waits):
+            if wait:
+                self._sleep(wait)
+            try:
+                return self._get_json(url, **kwargs)
+            except Exception as error:  # noqa: BLE001 - retry only rate limits
+                if "429" not in str(error) or wait == self.retry_waits[-1]:
+                    raise
+
+
+def _image_and_traits(info: dict, name_hex: str) -> tuple[str, list[str]]:
+    try:
+        by_policy = info["minting_tx_metadata"]["721"][POLICY_ID]
+        entry = by_policy[bytes.fromhex(name_hex).decode()]
+    except (KeyError, TypeError, UnicodeDecodeError) as error:
+        raise ValueError("That asset has no image metadata on-chain.") from error
+    image = entry.get("image")
+    if isinstance(image, list):
+        image = "".join(image)
+    if not isinstance(image, str) or not image:
+        raise ValueError("That asset has no image metadata on-chain.")
+    cid = re.sub(r"^(ipfs://)?(ipfs/)?", "", image)
+    traits = _traits(entry)
+    return cid, traits
+
+
+# Metadata keys that hold files, not traits. The trait list sits under a collection-specific key,
+# so it is found by shape (a list of plain strings) rather than by name.
+_NOT_TRAITS = {"image", "files", "src"}
+
+
+def _traits(entry: dict) -> list[str]:
+    for key, value in entry.items():
+        if key in _NOT_TRAITS or not isinstance(value, list):
+            continue
+        if value and all(isinstance(item, str) for item in value):
+            return list(value)
+    return []
+
+
+def make_collection(cache_dir: Path) -> Collection:
+    """The real collection, reading Koios and IPFS over the network with httpx."""
+    import httpx
+
+    def get_json(url, params=None, json_body=None):
+        with httpx.Client(timeout=60) as client:
+            if json_body is not None:
+                response = client.post(url, json=json_body)
+            else:
+                response = client.get(url, params=params)
+        response.raise_for_status()
+        return response.json()
+
+    def get_bytes(url: str) -> bytes:
+        with httpx.Client(timeout=90, follow_redirects=True) as client:
+            response = client.get(url)
+        response.raise_for_status()
+        return response.content
+
+    return Collection(cache_dir, get_json=get_json, get_bytes=get_bytes)
