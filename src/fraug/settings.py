@@ -87,10 +87,13 @@ def init(root: Path, *, cap: float, workers: int, key: str | None = None) -> Set
     if not 1 <= int(workers) <= 16:
         raise ValueError("Workers must be between 1 and 16.")
     settings = Settings(cap, int(workers))
-    _write_private(
-        settings_file(root),
-        json.dumps({"monthly_cap_usd": cap, "workers": settings.workers}, indent=1) + "\n",
-    )
+    path = settings_file(root)
+    try:  # keep other keys, e.g. the active collection (fraug.registry)
+        data = json.loads(path.read_text()) if path.exists() else {}
+    except ValueError:
+        data = {}
+    data.update({"monthly_cap_usd": cap, "workers": settings.workers})
+    _write_private(path, json.dumps(data, indent=1) + "\n")
     lines = [line for line in _read_env(root) if line.partition("=")[0].strip() != "FAL_KEY"]
     if key:
         lines.append(f"FAL_KEY={key.strip()}")
@@ -100,7 +103,7 @@ def init(root: Path, *, cap: float, workers: int, key: str | None = None) -> Set
     return settings
 
 
-def _status(root: Path) -> tuple[bool, str]:
+def status(root: Path) -> tuple[bool, str]:
     try:
         settings = load(root)
     except SettingsMissing as error:
@@ -133,7 +136,7 @@ def main(argv: list[str], *, root: Path = ROOT) -> int:
     args = parser.parse_args(argv)
 
     if args.command == "check":
-        ok, message = _status(root)
+        ok, message = status(root)
         print(message)
         return 0 if ok else 1
 
@@ -160,7 +163,7 @@ def main(argv: list[str], *, root: Path = ROOT) -> int:
     except ValueError as error:
         print(error)
         return 2
-    ok, message = _status(root)
+    ok, message = status(root)
     print(message)
     if not ok:
         print("Settings saved; only the key is missing.")

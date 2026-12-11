@@ -19,11 +19,13 @@ class FakeModel:
     def __init__(self):
         self.calls = 0
         self.shapes = []
+        self.prompts = []
         self.fail_with = None
 
     def __call__(self, images, prompt, num_images, shape="auto"):
         self.calls += 1
         self.shapes.append(shape)
+        self.prompts.append(prompt)
         if self.fail_with:
             raise self.fail_with
         return ModelResult(images=[png_bytes(color=(0, i * 80, 0)) for i in range(num_images)])
@@ -598,3 +600,94 @@ def test_reject_reasons_steer_the_redo_and_are_recorded(server):
     assert "Absolutely no ears" in seen[-1] and "muzzle" in seen[-1]
     rejects = app.library.meta(a)["rejects"]
     assert rejects == [{"run": 1, "reasons": ["ears", "muzzle"]}]
+
+
+def upload_skin(client, name="my guy.png"):
+    return client.post("/api/skins", content=png_bytes(), headers={**HEADERS, "X-Filename": name})
+
+
+def test_an_uploaded_character_becomes_a_skin_that_stays_local(server):
+    client, app, _ = server
+    item = upload_skin(client).json()["id"]
+    assert app.library.meta(item) == {"kind": "skin", "source": "upload", "traits": []}
+    assert fraugify(client, item).status_code == 200
+    response = client.post(f"/api/memes/{item}/approve", json={"run": 1, "try": 1}, headers=HEADERS)
+    assert response.status_code == 200, response.text
+    assert (app.mine_out / f"{item}.png").is_file()
+    assert not app.gallery_out.exists() or not list(app.gallery_out.iterdir())
+    assert not list(app.collection_out.glob("*.png"))  # the shared collection folder
+    assert json.loads(app.picks_file.read_text()) == {}
+
+
+def test_review_shows_claudes_verdict_for_the_run_on_show(server):
+    from fraug.prescreen import record as record_verdict
+
+    client, app, _ = server
+    item = add_nft(client, id=FP_23).json()["id"]
+    fraugify(client, item)
+    record_verdict(app.library, item, run=1, try_number=1, verdict="redo", reasons=["eyes"])
+    [shown] = client.get("/api/review?status=pending").json()["items"]
+    assert shown["prescreen"]["verdict"] == "redo" and shown["prescreen"]["reasons"] == ["eyes"]
+    fraugify(client, item)  # a new run: the old verdict no longer applies
+    [shown] = client.get("/api/review?status=pending").json()["items"]
+    assert shown["prescreen"] is None
+
+
+def _guide(app, traits):
+    app.guide_file.parent.mkdir(parents=True, exist_ok=True)
+    app.guide_file.write_text(
+        json.dumps(
+            {
+                "general": {"Head": "faces"},
+                "traits": {
+                    t: {"good": "g", "bad": "b", "refs": [], "by": "claude"} for t in traits
+                },
+            }
+        )
+    )
+
+
+def test_trait_picker_offers_approved_skins_and_saves_the_owners_pick(server):
+    client, app, _ = server
+    _guide(app, ["Open Eyes", "Snorkel"])
+    item = add_nft(client, id=FP_23).json()["id"]  # traits: Rat, Purple Background, Open Eyes
+    fraugify(client, item)
+    other = add_nft(client, id=FP_26).json()["id"]
+    fraugify(client, other)  # not approved: never offered
+    client.post(f"/api/memes/{item}/approve", json={"run": 1, "try": 1}, headers=HEADERS)
+    assert client.get("/traits").status_code == 200
+    traits = {t["name"]: t for t in client.get("/api/traits").json()["traits"]}
+    assert [c["item"] for c in traits["Open Eyes"]["candidates"]] == [item]
+    assert traits["Snorkel"]["candidates"] == []
+    pick = {"trait": "Open Eyes", "item": item}
+    assert client.post("/api/traits/pick", json=pick, headers=HEADERS).json()["refs"] == [item]
+    saved = json.loads(app.guide_file.read_text())["traits"]["Open Eyes"]
+    assert saved["refs"] == [item] and saved["by"] == "owner"
+    again = client.post("/api/traits/pick", json=pick, headers=HEADERS)  # a second click unpicks
+    assert again.json()["refs"] == []
+    client.post("/api/traits/pick", json=pick, headers=HEADERS)
+    bad = {"trait": "Open Eyes", "item": other}
+    assert client.post("/api/traits/pick", json=bad, headers=HEADERS).status_code == 400
+    assert client.post("/api/traits/pick", json=pick).status_code == 403  # pages elsewhere can't
+    cleared = client.post(
+        "/api/traits/pick", json={"trait": "Open Eyes", "item": None}, headers=HEADERS
+    )
+    assert cleared.json()["refs"] == []
+
+
+def test_skin_prompt_can_be_read_edited_and_sent(server):
+    client, app, model = server
+    item = add_nft(client, id=FP_23).json()["id"]
+    shown = client.get(f"/api/memes/{item}/prompt").json()
+    assert "fraug" in shown["current"] and shown["last"] is None  # no run yet
+    fraugify(client, item)
+    assert client.get(f"/api/memes/{item}/prompt").json()["last"] == shown["current"]
+    edited = shown["current"] + " Give fraug a tiny party hat."
+    body = {"prompt": edited, "note": "party"}
+    assert client.post(f"/api/memes/{item}/runs", json=body, headers=HEADERS).status_code == 200
+    assert model.prompts[-1] == edited
+    run = app.library.run_dir(item, 2)
+    assert (run / "prompt.txt").read_text() == edited
+    assert (run / "note.txt").read_text() == "[edited prompt] party"
+    refine = {"prompt": edited, "refine": {"run": 1, "try": 1}}
+    assert client.post(f"/api/memes/{item}/runs", json=refine, headers=HEADERS).status_code == 400

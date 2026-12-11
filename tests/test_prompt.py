@@ -73,3 +73,45 @@ def test_playbook_rules_go_in_and_banned_traits_stay_out():
         assert rule in prompt
     plain = build_mutation_prompt(note="", reference_count=1, traits=["Rat"])
     assert "snorkel" not in plain.lower()
+
+
+def test_dropped_traits_match_whole_words_only():
+    from fraug.playbook import kept_traits
+
+    traits = [
+        "Bear Head",
+        "Heart Eyes",
+        "Tear",
+        "Pixel Hearts",
+        "Earring",
+        "Yellow Tag",
+        "Gold Teeth",
+        "Pink Nose",
+        "Snorkel",
+    ]
+    assert kept_traits(traits) == ["Bear Head", "Heart Eyes", "Tear", "Pixel Hearts", "Snorkel"]
+
+
+def test_rat_ears_vary_per_nft_but_stay_the_same_for_one_nft():
+    from fraug.playbook import RAT_EARS
+    from fraug.prompt import build_mutation_prompt
+
+    def ears(seed):
+        prompt = build_mutation_prompt(note="", reference_count=1, traits=["Rat"], seed=seed)
+        return [i for i, text in enumerate(RAT_EARS) if text in prompt]
+
+    picks = [ears(f"asset1seed{n}") for n in range(30)]
+    assert all(len(p) == 1 for p in picks)  # exactly one ear look per NFT
+    assert {p[0] for p in picks} == {0, 1, 2}  # all three looks show up across NFTs
+    assert ears("asset1seed7") == ears("asset1seed7")  # a redo keeps its look
+    no_rat = build_mutation_prompt(note="", reference_count=1, traits=["Kong"], seed="x")
+    assert not any(text in no_rat for text in RAT_EARS)
+
+
+def test_plain_color_heads_recolor_the_whole_fraug():
+    from fraug.playbook import SKIN_COLOR_HEADS, trait_rules
+
+    assert "White Head" not in SKIN_COLOR_HEADS  # it has its own rule, with the spike crest
+    rules = " ".join(trait_rules(["Rat", "Black Body", "Mango Head"]))
+    assert "whole skin" in rules and "mango orange" in rules and "that color wins" in rules
+    assert "SKIN_COLOR_HEADS" not in rules  # no code names in the prompt

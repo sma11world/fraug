@@ -1,6 +1,6 @@
 """The instruction sent to the image model alongside the meme and the fraug references."""
 
-from fraug.playbook import GENERAL, kept_traits, trait_rules
+from fraug.playbook import GENERAL, kept_traits, trait_rules, variant_rules
 
 _BASE = (
     "Image 1 is a meme. {refs} a fraug: a small handmade clay frog character. "
@@ -40,7 +40,7 @@ def build_prompt(*, note: str, reference_count: int, chosen: bool = False) -> st
 
 _MUTATION = (
     "{base} the fraug: a small handmade clay frog character, as a profile picture. "
-    "Image {last} is a 3D toy figure from an NFT collection. "
+    "Image {last} is {figure}. "
     "Make a new fraug profile picture in which the fraug has absorbed the figure from image "
     "{last} like a mutation. The fraug is the base: keep its head shape, big round white "
     "eyes, wide clay mouth, clay texture and its head-and-shoulders framing and pose from "
@@ -48,10 +48,12 @@ _MUTATION = (
     "Frog first: the head stays a frog head, with the big round white eyes sitting on top of "
     "a wide flat head and a long, wide, flat frog mouth. No rat snout, no nose of any kind, "
     "no teeth of any kind (no buck teeth, no silver or gold teeth, no grills), no whiskers, "
-    "no ears of any kind, and no tag or label clipped to the head. Arms stay slim "
+    "no ears unless a rule below asks for them, and no tag or label clipped to the head. "
+    "Arms stay slim "
     "and in proportion, like fraug's own clay arms, never bulky or oversized. "
     "Most of the skin stays fraug's green "
-    "clay; the figure's colors and patterns appear as patches on it, not a full recolor. "
+    "clay (unless a rule below recolors it); the figure's colors and patterns appear as patches "
+    "on it, not a full recolor. "
     "Then mutate it with the figure's costume: its horns, hair or tail may sprout from the "
     "fraug, and its clothing, accessories, jewelry, headwear and props are fused onto the "
     "fraug. Use the figure's background color. It must still read instantly as a fraug, and "
@@ -64,16 +66,36 @@ def house_style_traits(traits: list[str]) -> list[str]:
     return kept_traits(traits)
 
 
-def build_mutation_prompt(*, note: str, reference_count: int, traits: list[str]) -> str:
-    """Prompt for images ordered: fraug references first, the NFT figure last."""
+# What the last image is, by where it came from. The shared collection's wording is the tuned one.
+FIGURES = {
+    "collection": "a 3D toy figure from an NFT collection",
+    "nft": "a character from an NFT collection",
+    "upload": "a character: an NFT, a toy, a drawing or a photo of one",
+}
+
+
+def build_mutation_prompt(
+    *,
+    note: str,
+    reference_count: int,
+    traits: list[str],
+    source: str = "collection",
+    seed: str = "",
+) -> str:
+    """Prompt for images ordered: fraug references first, the figure last.
+
+    source: "collection" (the shared NFT collection), "nft" (another Cardano NFT) or "upload".
+    Whatever the source, the result is always a fraug profile picture. seed (the fingerprint
+    or item id) picks the per-NFT variety choices, so redos of one NFT stay consistent."""
     raw_traits = list(traits)
     traits = house_style_traits(traits)
     if reference_count == 1:
         base = "Image 1 shows"
     else:
         base = f"Images 1 to {reference_count} show"
-    prompt = _MUTATION.format(base=base, last=reference_count + 1) + " " + GENERAL
-    rules = trait_rules(raw_traits)
+    figure = FIGURES[source]
+    prompt = _MUTATION.format(base=base, last=reference_count + 1, figure=figure) + " " + GENERAL
+    rules = trait_rules(raw_traits) + variant_rules(raw_traits, seed)
     if rules:
         prompt += " " + " ".join(rules)
     if traits:

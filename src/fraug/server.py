@@ -5,6 +5,9 @@
     POST /api/memes                 raw image body, X-Filename header -> {"id"}
     POST /api/balance               {"usd"} -> the fal credit balance as of now
     POST /api/nfts               {"id"} or {"random": true} -> NFT item (free lookup)
+    POST /api/skins              raw image bytes -> SKIN item from any picture (stays local)
+    GET  /traits, /api/traits       the trait guide and approved SKINs to pick references from
+    POST /api/traits/pick           {"trait", "item"|null} -> toggle an owner reference for a trait
     POST /api/fraug                 {"url"} of a saved try, or {"reset": true} -> fraug for memes
     GET  /api/review                ?status=pending|approved&offset&limit -> SKINs to review
     POST /api/memes/<id>/approve    {"run", "try"} -> copy to collection/skins/<fingerprint>.png
@@ -15,7 +18,8 @@
     GET  /api/gallery               every approved pick (thumb + full size)
     GET  /thumbs/<id>/...           small cached JPEG of a library image
     POST /api/memes/<id>/restart    fresh plain run, then earlier runs move to runs-archive/
-    POST /api/memes/<id>/runs       {"note"} -> one paid run of N tries
+    POST /api/memes/<id>/runs       {"note", "prompt"?} -> one paid run (prompt: edited SKIN prompt)
+    GET  /api/memes/<id>/prompt     the SKIN prompt under today's rules, and the latest run's
     POST /api/memes/<id>/pick       {"run", "try"} -> copies the try into picked/
     GET  /files/<id>/...            images from the library
 
@@ -38,12 +42,14 @@ from importlib import resources
 from pathlib import Path
 from urllib.parse import parse_qs, unquote, urlsplit
 
+from fraug import prescreen
 from fraug.budget import estimated_balance, read_spend, save_balance
 from fraug.gallery import to_webp
-from fraug.generate import CallModel, CapReached, Config, Locked, run
+from fraug.generate import CallModel, CapReached, Config, Locked, run, skin_prompt
 from fraug.library import Library
-from fraug.nft import Collection, make_collection
+from fraug.nft import Collection
 from fraug.playbook import REASONS
+from fraug.registry import Entry, for_unit, load_all, make_active_collection
 
 ROOT = Path(__file__).resolve().parents[2]
 HOST = "127.0.0.1"
@@ -51,6 +57,7 @@ PORT = 8765
 MAX_UPLOAD_BYTES = 25 * 1024 * 1024
 _MEME_ROUTE = re.compile(r"^/api/memes/([^/]+)/(runs|pick|approve|restart|aside|unlock)$")
 THUMB_PX = 384
+_PROMPT_ROUTE = re.compile(r"^/api/memes/([^/]+)/prompt$")
 _TRY_FILE = re.compile(r"^[^/]+/runs/\d{3}/try-\d+\.png$")
 
 
@@ -71,9 +78,12 @@ class App:
         collection: Collection | None = None,
         collection_out: Path | None = None,
         gallery_out: Path | None = None,
+        entries: list[Entry] | None = None,
     ):
         self.library = Library(library_root)
         self.collection = collection
+        # The registered collections (fraug.registry): each approved SKIN goes to its own.
+        self.entries = load_all(ROOT) if entries is None else entries
         self.chosen_file = Path(ledger).parent / "fraug.json"
         self.thumbs = Path(ledger).parent / "thumbs"
         self.balance_file = Path(ledger).parent / "balance.json"
@@ -84,8 +94,12 @@ class App:
         self._redo_lock = threading.Lock()
         self._redo_pool = ThreadPoolExecutor(max_workers=4)
         self.collection_out = collection_out or Path(library_root).parent / "collection" / "skins"
+        # SKINs of other NFTs and uploads (local only, never in the gallery).
+        self.mine_out = self.collection_out.parent / "mine"
         # Tracked in git: the shared WebP copy of every approved SKIN (fraug.gallery).
         self.gallery_out = gallery_out or Path(library_root).parent / "gallery"
+        # Tracked in git: the per-trait guide (good / not this / the owner's reference pick).
+        self.guide_file = Path(library_root).parent / "playbook" / "trait-guide.json"
         self.ledger = ledger
         self.config = config
         self._call_model = call_model
@@ -220,6 +234,8 @@ class App:
                         "/files/", "/thumbs/", 1
                     ),
                     "approved": meta.get("approved"),
+                    # Claude's suggestion for the run on show, if it looked (fraug.prescreen).
+                    "prescreen": prescreen.latest(meta, runs[0]["run"]) if runs else None,
                     "runs": runs,
                 }
             )
@@ -266,8 +282,7 @@ class App:
             meta = self.library.meta(item_id)
             if not runs or meta.get("approved") or meta.get("aside") or item_id in self.redoing:
                 continue
-            path = self.library.approve(item_id, runs[-1], 1, self.collection_out)
-            to_webp(path, self.gallery_out / f"{path.stem}.webp")
+            self._approve(item_id, runs[-1], 1)
             approved += 1
         if approved:
             self.write_picks()
@@ -349,8 +364,7 @@ class App:
     def approve(self, meme_id: str, run_number: int, try_number: int) -> dict:
         self._known(meme_id)
         try:
-            path = self.library.approve(meme_id, run_number, try_number, self.collection_out)
-            to_webp(path, self.gallery_out / f"{path.stem}.webp")
+            path = self._approve(meme_id, run_number, try_number)
         except Locked as error:
             raise HttpError(HTTPStatus.CONFLICT, str(error)) from error
         except KeyError as error:
@@ -358,31 +372,66 @@ class App:
         self.write_picks()
         return {"saved": path.name}
 
+    def shared(self, meta: dict) -> bool:
+        """Only SKINs of a registered collection go in a gallery; the rest stay on this machine."""
+        return (
+            meta.get("source") != "upload" and for_unit(self.entries, meta.get("unit")) is not None
+        )
+
+    def _outputs(self, entry: Entry | None) -> tuple[Path, Path, Path]:
+        """(approved PNGs, gallery WebPs, picks file) for a collection; the first keeps the
+        top-level folders, later ones get a <slug>/ folder in each."""
+        if entry is None or entry.legacy_paths:
+            return self.collection_out, self.gallery_out, self.picks_file
+        return (
+            self.collection_out / entry.slug,
+            self.gallery_out / entry.slug,
+            self.picks_file.parent / entry.slug / self.picks_file.name,
+        )
+
+    def _approve(self, item_id: str, run_number: int, try_number: int) -> Path:
+        meta = self.library.meta(item_id)
+        if self.shared(meta):
+            skins, gallery, _ = self._outputs(for_unit(self.entries, meta.get("unit")))
+            path = self.library.approve(item_id, run_number, try_number, skins)
+            to_webp(path, gallery / f"{path.stem}.webp")
+        else:  # your own NFTs and uploads: collection/mine/, never the shared gallery
+            path = self.library.approve(item_id, run_number, try_number, self.mine_out)
+        return path
+
     def write_picks(self) -> Path:
-        """Rewrite the tracked list of approved picks; this library is the truth for its own items.
+        """Rewrite each collection's tracked list of approved picks; this library is the truth
+        for its own items. Returns the first collection's file.
 
         Entries whose item isn't in this library came from other contributors and are kept.
         """
         local = set(self.library.list_memes())
-        picks = {}
-        if self.picks_file.is_file():
-            picks = {
-                fp: {key: entry[key] for key in ("item", "run", "try") if key in entry}
-                for fp, entry in json.loads(self.picks_file.read_text()).items()
-                if entry.get("item") not in local
-            }
+        mine: dict[Path, dict] = {}
         for item_id in local:
             meta = self.library.meta(item_id)
-            if meta["kind"] == "skin" and meta.get("approved"):
-                picks[meta["fingerprint"]] = {
+            if meta["kind"] == "skin" and meta.get("approved") and self.shared(meta):
+                _, _, file = self._outputs(for_unit(self.entries, meta.get("unit")))
+                mine.setdefault(file, {})[meta["fingerprint"]] = {
                     "item": item_id,
                     "run": meta["approved"]["run"],
                     "try": meta["approved"]["try"],
                 }
-        self.picks_file.parent.mkdir(parents=True, exist_ok=True)
-        tmp = self.picks_file.with_suffix(".tmp")
-        tmp.write_text(json.dumps(dict(sorted(picks.items())), indent=1) + "\n")
-        tmp.replace(self.picks_file)
+        files = {self._outputs(e)[2] for e in self.entries} | {self.picks_file} | set(mine)
+        for file in files:
+            if not file.is_file() and file not in mine and file != self.picks_file:
+                continue  # a collection with no picks anywhere yet: nothing to write
+            picks = {}
+            if file.is_file():
+                picks = {
+                    fp: {key: entry[key] for key in ("item", "run", "try") if key in entry}
+                    for fp, entry in json.loads(file.read_text()).items()
+                    if entry.get("item") not in local
+                }
+            picks.update(mine.get(file, {}))
+            file.parent.mkdir(parents=True, exist_ok=True)
+            tmp = file.with_suffix(".tmp")
+            tmp.write_text(json.dumps(dict(sorted(picks.items())), indent=1) + "\n")
+            tmp.replace(file)
         return self.picks_file
 
     def thumbnail(self, url_path: str) -> bytes:
@@ -406,6 +455,88 @@ class App:
             raise HttpError(HTTPStatus.BAD_REQUEST, str(error)) from error
         return {"id": meme_id}
 
+    def _approved_try(self, item_id: str, meta: dict) -> Path | None:
+        pick = meta.get("approved")
+        if not pick:
+            return None
+        path = self.library.run_dir(item_id, pick["run"]) / f"try-{pick['try']}.png"
+        return path if path.is_file() else None
+
+    def traits(self, limit: int = 48) -> dict:
+        """The trait guide with, per trait, approved SKINs to choose its reference from.
+
+        Newest approvals first: they were made under the newest rules."""
+        if not self.guide_file.is_file():
+            return {"general": {}, "traits": []}
+        guide = json.loads(self.guide_file.read_text())
+        by_trait: dict[str, list[tuple[float, str, Path]]] = {}
+        for item_id in self.library.list_memes():
+            meta = self.library.meta(item_id)
+            path = self._approved_try(item_id, meta) if meta["kind"] == "skin" else None
+            if path is None:
+                continue
+            for trait in meta.get("traits") or []:
+                if trait in guide["traits"]:
+                    by_trait.setdefault(trait, []).append((path.stat().st_mtime, item_id, path))
+        out = []
+        for name, entry in guide["traits"].items():
+            found = sorted(by_trait.get(name, []), reverse=True)
+            refs = set(entry.get("refs", []))
+            picked = [f for f in found if f[1] in refs]
+            rest = [f for f in found if f[1] not in refs][: max(0, limit - len(picked))]
+            out.append(
+                {
+                    "name": name,
+                    "category": entry.get("category", ""),
+                    "good": entry.get("good", ""),
+                    "bad": entry.get("bad", ""),
+                    "refs": list(refs),
+                    "by": entry.get("by", ""),
+                    "count": len(found),
+                    "candidates": [
+                        {
+                            "item": item_id,
+                            "full": self.file_url(path),
+                            "thumb": self.file_url(path).replace("/files/", "/thumbs/", 1),
+                        }
+                        for _, item_id, path in picked + rest
+                    ],
+                }
+            )
+        return {"general": guide.get("general", {}), "traits": out}
+
+    def pick_trait_ref(self, trait: str, item_id: str | None) -> dict:
+        """Toggle one of the owner's reference SKINs for a trait (None clears them all)."""
+        if not self.guide_file.is_file():
+            raise HttpError(HTTPStatus.NOT_FOUND, "No trait guide yet.")
+        guide = json.loads(self.guide_file.read_text())
+        entry = guide["traits"].get(trait)
+        if entry is None:
+            raise HttpError(HTTPStatus.NOT_FOUND, "No such trait in the guide.")
+        if item_id:
+            self._known(item_id)
+            meta = self.library.meta(item_id)
+            if trait not in (meta.get("traits") or []) or not self._approved_try(item_id, meta):
+                raise HttpError(HTTPStatus.BAD_REQUEST, "Pick an approved SKIN with that trait.")
+            refs = entry.get("refs", []) if entry.get("by") == "owner" else []
+            entry["refs"] = (
+                [r for r in refs if r != item_id] if item_id in refs else refs + [item_id]
+            )
+        else:
+            entry["refs"] = []
+        entry["by"] = "owner"
+        tmp = self.guide_file.with_suffix(".tmp")
+        tmp.write_text(json.dumps(guide, indent=1, ensure_ascii=False) + "\n")
+        tmp.replace(self.guide_file)
+        return {"trait": trait, "refs": entry["refs"]}
+
+    def add_skin_image(self, data: bytes, filename: str) -> dict:
+        try:
+            item_id = self.library.add_skin_image(data, filename, today=date.today())
+        except ValueError as error:
+            raise HttpError(HTTPStatus.BAD_REQUEST, str(error)) from error
+        return {"id": item_id}
+
     def add_nft(self, asset_id: str | None, pick_random: bool) -> dict:
         if self.collection is None:
             raise HttpError(HTTPStatus.INTERNAL_SERVER_ERROR, "No NFT collection configured.")
@@ -426,7 +557,28 @@ class App:
         )
         return {"id": item_id}
 
-    def fraugify(self, meme_id: str, note: str, refine: tuple[int, int] | None = None) -> dict:
+    def prompt(self, meme_id: str) -> dict:
+        """The prompt the next redo sends under today's rules, and the latest run's own."""
+        self._known(meme_id)
+        meta = self.library.meta(meme_id)
+        if meta["kind"] != "skin":
+            raise HttpError(HTTPStatus.BAD_REQUEST, "Prompts can be edited for SKINs only.")
+        runs = self.library.runs(meme_id)
+        saved = self.library.run_dir(meme_id, runs[-1]) / "prompt.txt" if runs else None
+        return {
+            "current": skin_prompt(
+                meta, meme_id, note="", reference_count=len(self.config.references)
+            ),
+            "last": saved.read_text() if saved and saved.is_file() else None,
+        }
+
+    def fraugify(
+        self,
+        meme_id: str,
+        note: str,
+        refine: tuple[int, int] | None = None,
+        prompt: str | None = None,
+    ) -> dict:
         self._known(meme_id)
         # SKIN edits make one try (they come out alike); memes keep the configured tries.
         config = self.config
@@ -442,6 +594,7 @@ class App:
                 call_model=self.call_model(),
                 chosen_fraug=self.chosen_fraug(),
                 refine=refine,
+                prompt=prompt,
             )
         except Locked as error:
             raise HttpError(HTTPStatus.CONFLICT, str(error)) from error
@@ -511,9 +664,14 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
                 raise HttpError(HTTPStatus.FORBIDDEN, "Only reachable as 127.0.0.1 or localhost.")
 
         def _get(self, path: str) -> None:
-            if path in ("/", "/index.html"):
-                page = resources.files("fraug").joinpath("static/index.html").read_bytes()
+            if path in ("/", "/index.html", "/traits"):
+                name = "traits.html" if path == "/traits" else "index.html"
+                page = resources.files("fraug").joinpath(f"static/{name}").read_bytes()
                 self._send(page, "text/html; charset=utf-8")
+            elif _PROMPT_ROUTE.match(path):
+                self._json(app.prompt(unquote(_PROMPT_ROUTE.match(path).group(1))))
+            elif path == "/api/traits":
+                self._json(app.traits())
             elif path == "/api/state":
                 self._json(app.state())
             elif path == "/api/gallery":
@@ -541,6 +699,15 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
             if path == "/api/memes":
                 filename = unquote(self.headers.get("X-Filename") or "meme.png")
                 self._json(app.add_meme(body, filename))
+                return
+            if path == "/api/traits/pick":
+                data = self._json_body(body)
+                item = data.get("item")
+                self._json(app.pick_trait_ref(str(data.get("trait", ""))[:100], item and str(item)))
+                return
+            if path == "/api/skins":
+                filename = unquote(self.headers.get("X-Filename") or "character.png")
+                self._json(app.add_skin_image(body, filename))
                 return
             if path == "/api/review/bulk":
                 data = self._json_body(body)
@@ -586,7 +753,10 @@ def make_handler(app: App) -> type[BaseHTTPRequestHandler]:
                     raise HttpError(
                         HTTPStatus.BAD_REQUEST, "refine needs a run and a try."
                     ) from error
-                self._json(app.fraugify(meme_id, str(data.get("note", ""))[:2000], refine))
+                prompt = data.get("prompt")
+                prompt = str(prompt)[:20000] if prompt else None
+                note = str(data.get("note", ""))[:2000]
+                self._json(app.fraugify(meme_id, note, refine, prompt))
             elif action == "unlock":
                 self._json(app.unlock(meme_id))
             elif action == "aside":
@@ -657,7 +827,7 @@ def main() -> None:
         library_root=ROOT / "library",
         ledger=ROOT / "data" / "ledger.jsonl",
         config=Config.load(ROOT / "config.json", cap_usd=settings.monthly_cap_usd),
-        collection=make_collection(ROOT / "data" / "nft"),
+        collection=make_active_collection(ROOT),
     )
     server = make_server(app)
     print(f"fraug meme machine: http://{HOST}:{PORT}  (Ctrl+C to stop)")

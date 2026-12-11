@@ -77,3 +77,43 @@ approved tries shows they are the figure's **face** inside whatever hood it wear
 | Black Cat Head | Black cat face left in the hood opening, or a black band across fraug's face | Face fully green, no black on it; keep only the headwear |
 | Orange Cat Head | Orange patches or whisker marks on fraug's face, cat face drawn on the hood | Face green, no cat marks; keep only the headwear |
 | Green Octopus Head | Tentacles draped over the forehead | A few short tentacles hanging from cheeks and jaw like a beard, nothing over eyes or forehead |
+
+## v2.2 (2026-12-10): no fur or hair hoods
+
+Kong SKINs kept coming out with a black fur hood that reads as a wig, because the v2 Kong rule asked
+for "a plain black fur hood". It also matches most "Not frog enough" rejects: a hood or hair mass that
+hides the frog head's outline.
+
+- Kong: no hood, fur, hair or wig on fraug's head; bare green frog head, the figure's horns, headwear
+  and eyewear kept, the costume's color on the body.
+- General: no fur, hair or wig hood framing fraug's head; the frog head's outline always shows.
+
+
+## v2.3 (2026-12-10): heads are faces, no hoods
+
+From a trait-by-trait pass over every head trait in the collection (`playbook/trait-guide.json`):
+
+- Traits ending in Head are the figure's face inside its costume. Fraug's face replaces it; the
+  trait shows only as a small token on top of the head (berry cap, 8-ball, globe, brown skullcap).
+- **No hoods on any SKIN.** A hood's color becomes patches, or simply fraug's green.
+- Ears only for dog and cat head traits (floppy dog ears; small pointed cat ears).
+- Octopus heads: tentacles as dreadlocks from the top, a beard from the cheeks, or both; never over the eyes.
+- Bear Head, Heart Eyes, Tear and Pixel Hearts are now sent to the model (an "ear" substring filter
+  dropped them before). Earring stays dropped.
+- Rat ears are allowed, with variety: the generator picks one look per NFT from its fingerprint
+  (no ears, small rounded rat ears, or big round rat ears in the costume's colors), so redos of
+  one NFT stay consistent and the collection gets a mix (`playbook.RAT_EARS`).
+- Kong is a brown monkey-fraug: whole skin in the costume's brown, small round monkey ears at the
+  sides, still fraug's head shape and eyes; no hood, fur or gorilla muzzle (owner's pick, …7flu).
+- Hoods are OK when done right, where a trait rule asks: Shark gets a smooth grey shark hoodie
+  (fin on top, green face open, eyes on top; owner's pick …rw89). Dino: green fraug with
+  costume-colored dorsal spikes from head down the back (owner's pick …kngx).
+- World Head turns fraug's skin into a globe: grey clay with blue ocean and green continent
+  patches over head, face and hands; no globe helmet or face (owner's pick …5742).
+- Black Body turns fraug's whole skin matte black (eyes stay white); Purple Octopus dreadlocks
+  carry small suction-cup rings (owner's pick …7efr, perfect for both).
+- White Head turns fraug all white (over any body color), with a short white spike crest;
+  Dizzy Eyes are magenta-and-yellow swirl pupils in fraug's own eyes (owner's pick …duvpx).
+- Every plain color head (Cream, Pale, Tan, Light Brown, Brown, Dark Brown, Chocolate, Mango,
+  Yellow, Black, White) turns the whole fraug that color and wins over any body color
+  (`playbook.SKIN_COLOR_HEADS`).

@@ -2,6 +2,8 @@
 
 library/2026-11-25-distracted-boyfriend/
   item.json       {"kind": "meme"} or {"kind": "skin", "fingerprint", "unit", "traits"}
+                  or {"kind": "skin", "source": "upload", "traits": []}; review state is added
+                  later: approved, aside, rejects (yours), prescreen (Claude's, see prescreen.py)
   input.png
   runs/001/{note.txt, try-1.png, ..., response.json}
   picked/
@@ -62,6 +64,17 @@ class Library:
                 return item_id
         meta = {"kind": "skin", "fingerprint": fingerprint, "unit": unit, "traits": traits}
         return self._add(to_png(data), f"{today.isoformat()}-{fingerprint}", meta)
+
+    def add_skin_image(self, data: bytes, filename: str, *, today: date) -> str:
+        """Store any character image (an NFT from anywhere, a toy, a drawing) to make a SKIN of.
+
+        It has no fingerprint, so it stays local: never in the shared gallery."""
+        try:
+            png = to_png(data, accepted=ACCEPTED_FORMATS)
+        except ValueError as error:
+            raise ValueError("That file isn't a PNG, JPEG or WebP image.") from error
+        meta = {"kind": "skin", "source": "upload", "traits": []}
+        return self._add(png, f"{today.isoformat()}-skin-{slugify(filename)}", meta)
 
     def _add(self, png: bytes, base: str, meta: dict) -> str:
         item_id, n = base, 1

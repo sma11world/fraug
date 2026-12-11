@@ -232,7 +232,7 @@ def main() -> None:
     args = parser.parse_args()
 
     from fraug.fal_model import make_fal_model
-    from fraug.nft import make_collection
+    from fraug.registry import active, make_active_collection
     from fraug.settings import require
 
     settings = require()
@@ -247,12 +247,10 @@ def main() -> None:
         print(f"{r.fingerprint}  {r.seconds:5.1f}s  {status}", flush=True)
 
     if args.prefetch:
-        from fraug.nft import make_collection
-
         n = prefetch(
             args.count,
             library=Library(ROOT / "library"),
-            collection=make_collection(ROOT / "data" / "nft"),
+            collection=make_active_collection(ROOT),
             report=lambda line: print(line, flush=True),
         )
         print(f"done: {n} images cached")
@@ -274,7 +272,7 @@ def main() -> None:
     results = batch_skins(
         args.count,
         library=Library(ROOT / "library"),
-        collection=make_collection(ROOT / "data" / "nft"),
+        collection=make_active_collection(ROOT),
         config=config,
         ledger=ROOT / "data" / "ledger.jsonl",
         call_model=make_fal_model(
@@ -283,7 +281,7 @@ def main() -> None:
         workers=args.workers,
         cached_only=args.cached_only,
         focus=_pilot_focus() if args.pilot else None,
-        skip={p.stem for p in (ROOT / "gallery").glob("*.webp")},
+        skip={p.stem for p in active(ROOT).gallery_dir(ROOT).glob("*.webp")},
         report=report,
     )
     ok = [r for r in results if r.ok]

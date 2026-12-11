@@ -1,8 +1,11 @@
 """The shared gallery: gallery/<asset1 fingerprint>.webp, tracked in git.
 
-    python -m fraug.gallery export        # collection/skins/*.png -> gallery/*.webp (missing ones)
-    python -m fraug.gallery check         # what CI runs on every pull request
-    python -m fraug.gallery fingerprints  # data/nft/index.json -> picks/fingerprints.txt
+Each registered collection (fraug.registry) has its own: the first one at gallery/*.webp with
+picks/approved.json and picks/fingerprints.txt, later ones at gallery/<slug>/ and picks/<slug>/.
+
+    python -m fraug.gallery export        # approved PNGs -> gallery WebPs (missing ones)
+    python -m fraug.gallery check         # what CI runs on every pull request, every collection
+    python -m fraug.gallery fingerprints  # the active collection's index -> its fingerprints.txt
 
 Free and offline: no model calls, no network.
 """
@@ -57,15 +60,28 @@ def write_fingerprints(assets: list[Asset], out: Path) -> Path:
     return out
 
 
-def check(gallery_dir: Path, picks_file: Path, fingerprints_file: Path) -> list[str]:
-    """Every problem with the gallery, in plain words; an empty list means it's good."""
-    picks = json.loads(Path(picks_file).read_text())
+def check(
+    gallery_dir: Path, picks_file: Path, fingerprints_file: Path, *, label: str = ""
+) -> list[str]:
+    """Every problem with one collection's gallery, in plain words; empty means it's good.
+
+    Sub-folders are other collections' galleries and are checked on their own (check_all)."""
+    gallery_dir, picks_file = Path(gallery_dir), Path(picks_file)
+    files = [
+        p
+        for p in (sorted(gallery_dir.iterdir()) if gallery_dir.is_dir() else [])
+        if not p.name.startswith(".") and not p.is_dir()
+    ]
+    if not files:
+        return []
+    if not Path(fingerprints_file).is_file():
+        return [f"{label}{Path(fingerprints_file).name}: missing (run `make fingerprints`)"]
+    picks = json.loads(picks_file.read_text()) if picks_file.is_file() else {}
     known = set(Path(fingerprints_file).read_text().split())
+    picks_name = f"picks/{label}{picks_file.name}"
     problems = []
-    for path in sorted(Path(gallery_dir).iterdir()):
-        if path.name.startswith("."):
-            continue
-        name = path.name
+    for path in files:
+        name = label + path.name
         fp = path.stem
         if not _valid_fingerprint(fp):
             problems.append(f"{name}: not a valid asset1 fingerprint")
@@ -89,31 +105,66 @@ def check(gallery_dir: Path, picks_file: Path, fingerprints_file: Path) -> list[
             problems.append(f"{name}: over {MAX_BYTES // 1000} KB")
         entry = picks.get(fp)
         if entry is None:
-            problems.append(f"{name}: no entry in picks/approved.json")
+            problems.append(f"{name}: no entry in {picks_name}")
         elif set(entry) != PICK_KEYS:
             problems.append(f"{name}: picks entry must hold only item, run and try")
     return problems
 
 
+def check_all(root: Path = ROOT) -> list[str]:
+    """Every collection's gallery, the registry files, and no folder without a collection."""
+    from fraug.registry import StepError, load_all
+
+    try:
+        entries = load_all(root)
+    except StepError as error:
+        return [f"collections/: {error}"]
+    problems = []
+    for entry in entries:
+        label = "" if entry.legacy_paths else f"{entry.slug}/"
+        problems += check(
+            entry.gallery_dir(root),
+            entry.picks_file(root),
+            entry.fingerprints_file(root),
+            label=label,
+        )
+    slugs = {e.slug for e in entries if not e.legacy_paths}
+    for top in ("gallery", "picks"):
+        folder = Path(root) / top
+        for sub in sorted(folder.iterdir()) if folder.is_dir() else []:
+            if sub.is_dir() and not sub.name.startswith(".") and sub.name not in slugs:
+                problems.append(f"{top}/{sub.name}/: no collection {sub.name} in collections/")
+    return problems
+
+
+def export_all(root: Path = ROOT) -> list[tuple[str, int, int]]:
+    """(gallery folder, made, total) for every registered collection."""
+    from fraug.registry import load_all
+
+    out = []
+    for entry in load_all(root):
+        gallery = entry.gallery_dir(root)
+        made = export(entry.skins_dir(root), gallery)
+        out.append((str(gallery.relative_to(root)), made, len(list(gallery.glob("*.webp")))))
+    return out
+
+
 def main(argv: list[str]) -> int:
-    gallery = ROOT / "gallery"
     if argv[:1] == ["export"]:
-        made = export(ROOT / "collection" / "skins", gallery)
-        print(f"{made} new, {len(list(gallery.glob('*.webp')))} in gallery/")
+        for folder, made, total in export_all(ROOT):
+            print(f"{made} new, {total} in {folder}/")
         return 0
     if argv[:1] == ["check"]:
-        problems = check(
-            gallery, ROOT / "picks" / "approved.json", ROOT / "picks" / "fingerprints.txt"
-        )
+        problems = check_all(ROOT)
         for line in problems:
             print(line)
         print(f"{len(problems)} problem(s)" if problems else "gallery OK")
         return 1 if problems else 0
     if argv[:1] == ["fingerprints"]:
-        from fraug.nft import make_collection
+        from fraug.registry import active, make_active_collection
 
-        assets = make_collection(ROOT / "data" / "nft").index()
-        out = write_fingerprints(assets, ROOT / "picks" / "fingerprints.txt")
+        assets = make_active_collection(ROOT).index()
+        out = write_fingerprints(assets, active(ROOT).fingerprints_file(ROOT))
         print(f"{len(assets)} fingerprints -> {out.relative_to(ROOT)}")
         return 0
     print(__doc__)

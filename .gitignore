@@ -8,6 +8,8 @@ library/
 data/
 out/
 collection/
+# Your own fraug reference pictures (they replace refs/fraug-original.png)
+refs/mine/
 samples/
 local.mk
 

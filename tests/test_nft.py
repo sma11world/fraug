@@ -10,6 +10,13 @@ NAME_23 = "4f6e657369655f3030303233"
 FP_23 = "asset1l53rz8mh9f7wt2jrt78kxeppgp3gh3cnrmjcrl"
 NAME_26 = "4f6e657369655f3030303236"
 FP_26 = "asset17dsp3unrx8ntllqa38rr3gm9xnvcmxhdqyg28k"
+# Another Cardano collection, stored CIP-25 v2 style: name hex keys, traits as a mapping.
+OTHER_POLICY = "ab" * 28
+OTHER_NAME = "46696775726530303031"  # 10 bytes, like a real name
+OTHER_ENTRY = {
+    "image": "https://example.invalid/figure.png",
+    "attributes": {"Hat": "Beanie", "Level": 3},
+}
 
 
 def test_fingerprint_matches_the_chain():
@@ -39,8 +46,7 @@ def test_accepted_id_forms(text, expected):
         "asset1notreal",
         "abc",  # odd length
         "zz" * 4,
-        "00" * 28 + NAME_23,  # another policy
-        "ab" * 40,  # asset names are at most 32 bytes
+        "ab" * 61,  # asset names are at most 32 bytes
     ],
 )
 def test_bad_ids_are_refused_in_plain_words(text):
@@ -65,7 +71,9 @@ class FakeChain:
             ]
             return rows if offset == 0 else []
         if url.endswith("/asset_info"):
-            name = json_body["_asset_list"][0][1]
+            policy, name = json_body["_asset_list"][0]
+            if policy == OTHER_POLICY:
+                return [{"minting_tx_metadata": {"721": {policy: {name: OTHER_ENTRY}}}}]
             ascii_name = bytes.fromhex(name).decode()
             return [
                 {
@@ -89,7 +97,7 @@ class FakeChain:
 
     def get_bytes(self, url):
         self.byte_calls.append(url)
-        assert url.endswith("/QmFakeCid")
+        assert url.endswith("/QmFakeCid") or url == OTHER_ENTRY["image"]
         return png_bytes(size=(80, 80))
 
 
@@ -219,3 +227,21 @@ def test_downloads_give_up_after_the_last_wait(tmp_path):
     )
     with pytest.raises(RuntimeError, match="Couldn't download"):
         collection.fetch(collection.resolve(FP_23))
+
+
+def test_a_unit_from_another_policy_is_accepted():
+    assert parse_asset_id(OTHER_POLICY + OTHER_NAME) == ("unit", OTHER_POLICY + OTHER_NAME)
+
+
+def test_an_nft_from_another_collection_resolves_without_the_index(collection, chain):
+    asset = collection.resolve(OTHER_POLICY + OTHER_NAME)
+    assert asset.unit == OTHER_POLICY + OTHER_NAME and not asset.in_collection
+    assert asset.fingerprint == fingerprint(OTHER_POLICY, OTHER_NAME)
+    assert not any(url.endswith("/policy_asset_list") for url in chain.json_calls)
+    image, traits = collection.fetch(asset)
+    assert image and traits == ["Hat: Beanie", "Level: 3"]
+    assert chain.byte_calls == [OTHER_ENTRY["image"]]  # hosted off IPFS: fetched as is
+
+
+def test_collection_assets_know_they_are_in_the_collection(collection):
+    assert collection.resolve(FP_23).in_collection

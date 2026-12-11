@@ -39,6 +39,7 @@
   .nft-in input { flex: 1 1 320px; min-width: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
                      font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: #fff; }
   .nft-in .hint { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .nft-in .own { margin-top: 10px; font-size: 13px; }
   .drop.off { display: none; }
   .fraug-pick { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; color: var(--muted); }
   .fraug-pick.off { display: none; }
@@ -120,6 +121,10 @@
   .card .love:hover { background: #d6336c; color: #fff; }
   .card.loved { border-color: #d6336c; transition: opacity .25s; opacity: 0; }
   .card.rejected .love, .card.aside .love { display: none; }
+  .card.rejected .full { left: auto; bottom: auto; right: 18px; top: 46px; }
+  .claude { font-size: 11px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+  .claude b { color: var(--frog-dark); }
+  .claude.redo b { color: var(--warn); }
   .card .full { position: absolute; left: 14px; bottom: 12px; font-size: 11px; background: rgba(255,255,255,.85);
                 border-radius: 6px; padding: 1px 6px; color: var(--ink); text-decoration: none; }
   .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
@@ -140,6 +145,12 @@
   .review.approved-view .rtries button.pick:not(.chosen):hover img { filter: none; opacity: 0.9; }
   .rtries .n { position: absolute; left: 6px; top: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; padding: 1px 7px; border-radius: 5px; }
   .older { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .prompt { margin-top: 8px; font-size: 13px; }
+  .prompt summary { cursor: pointer; color: var(--muted); }
+  .prompt-in { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: 12px/1.45 ui-monospace, monospace; background: #fff; resize: vertical; }
+  .prompt-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .prompt-src { color: var(--muted); flex: 1 1 auto; }
+  .rrow.locked .prompt-redo { display: none; }
   .rnote { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
   .rnote input { flex: 1 1 320px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; background: #fff; }
   .chip { font-size: 12px; padding: 4px 9px; border-radius: 999px; }
@@ -204,11 +215,16 @@
   <div class="nft-in" id="nft-in">
     <form id="nft-form">
       <input id="asset" autocomplete="off" spellcheck="false" aria-label="NFT asset ID"
-             placeholder="asset1… fingerprint, or the asset hex">
+             placeholder="asset1… fingerprint, or the unit hex of any Cardano NFT">
       <button type="submit">Load</button>
       <button type="button" id="random">Random</button>
     </form>
-    <p class="hint">Loading pulls the NFT from the blockchain. That's free; only Fraugify costs money.</p>
+    <p class="hint">Loading pulls the NFT from the blockchain. That's free; only Fraugify costs money.
+      Any Cardano NFT works by its full unit hex (policy + name).</p>
+    <p class="own">Not on Cardano, or not an NFT?
+      <button type="button" class="linkish" id="skin-upload">Upload any character picture</button>
+      and it becomes a fraug too. These stay on your machine, never in the shared gallery.
+      <input type="file" id="skin-file" accept="image/png,image/jpeg,image/webp" hidden></p>
   </div>
 
   <div class="fraug-pick" id="fraug-pick">
@@ -378,7 +394,9 @@ function renderMeme() {
   if (meme.kind !== mode) setMode(meme.kind);
   const ids = $("ids");
   ids.hidden = meme.kind !== "skin";
-  if (meme.kind === "skin") {
+  if (meme.kind === "skin" && !meme.fingerprint) {
+    ids.textContent = "Your own picture: approved SKINs go to collection/mine/, not the shared gallery.";
+  } else if (meme.kind === "skin") {
     ids.innerHTML = "<b>fingerprint</b> <span></span><br><b>unit</b> <span></span>";
     ids.querySelectorAll("span")[0].textContent = meme.fingerprint;
     ids.querySelectorAll("span")[1].textContent = meme.unit;
@@ -446,7 +464,7 @@ function renderHistory() {
     const li = document.createElement("li");
     const button = document.createElement("button");
     button.innerHTML = `<img alt="" src="${thumb}"><div class="meta"></div>`;
-    const label = meme.kind === "skin"
+    const label = meme.kind === "skin" && meme.fingerprint
       ? `${meme.fingerprint.slice(0, 10)}…${meme.fingerprint.slice(-4)}`
       : meme.id.slice(11);
     const meta = button.querySelector(".meta");
@@ -608,7 +626,7 @@ async function loadGrid() {
     card.className = "card";
     card.dataset.id = item.id;
     card.innerHTML = `
-      <div class="nftcol"><img alt="NFT" src="${item.input}" loading="lazy"><div class="mono"></div></div>
+      <div class="nftcol"><img alt="NFT" src="${item.input}" loading="lazy"><div class="mono"></div><div class="claude" hidden></div></div>
       <img class="skin" alt="SKIN" src="${shown.thumbs[pick.try - 1]}" loading="lazy">
       <span class="x">✕ redo</span>
       <span class="asidetag">set aside</span>
@@ -621,13 +639,20 @@ async function loadGrid() {
       <button class="asidebtn" title="Park it for hand-tuning later: not approved, not redone">Set aside</button>
       <a class="full" href="${shown.tries[pick.try - 1]}" target="_blank" rel="noopener">full size</a>
       <button class="love" title="Love it: approve this one now">♥ Approve</button>`;
-    card.querySelector(".mono").textContent = item.fingerprint;
+    card.querySelector(".mono").textContent = item.fingerprint || item.id;
+    showClaude(card.querySelector(".claude"), item.prescreen);
     card.querySelector(".full").onclick = (e) => e.stopPropagation();
     if (rvStatus === "pending") {
       card.onclick = () => { card.classList.remove("aside"); card.classList.toggle("rejected"); updateGridBar(); };
       card.querySelectorAll(".why button").forEach((b) => {
         b.onclick = (e) => { e.stopPropagation(); b.classList.toggle("on"); };
       });
+      // Claude's redo is only a suggestion: the card starts marked, a click clears it.
+      const verdict = item.prescreen;
+      if (verdict && verdict.verdict === "redo" && verdict.run === run.run) {
+        card.classList.add("rejected");
+        for (const r of verdict.reasons) card.querySelector(`.why button[data-r="${r}"]`)?.classList.add("on");
+      }
       card.querySelector(".love").onclick = (e) => {
         e.stopPropagation();
         loveCard(card, pick);
@@ -663,6 +688,17 @@ async function loveCard(card, pick) {
     setTimeout(() => { card.remove(); updateGridBar(); }, 250);
     await refreshCountsOnly();
   } catch (error) { btn.disabled = false; alert(error.message); }
+}
+
+// Claude's first look (make prescreen): a suggestion shown under the NFT, never acted on alone.
+function showClaude(el, verdict) {
+  if (!verdict) return;
+  el.hidden = false;
+  el.classList.toggle("redo", verdict.verdict === "redo");
+  const what = verdict.verdict === "pass" ? "looks good" : `redo: ${verdict.reasons.join(", ")}`;
+  el.innerHTML = "Claude: <b></b> <span></span>";
+  el.querySelector("b").textContent = what;
+  el.querySelector("span").textContent = verdict.note ? `· ${verdict.note}` : "";
 }
 
 function updateGridBar() {
@@ -792,9 +828,15 @@ function reviewRow(item) {
   const [latest, ...earlier] = item.runs;
   const chosen = item.approved;
   row.innerHTML = `
-    <div class="nft"><img alt="" src="${item.input}"><div class="mono"></div></div>
+    <div class="nft"><img alt="" src="${item.input}"><div class="mono"></div><div class="claude" hidden></div></div>
     <div><div class="rtries"></div><div class="older"></div>
       <details class="earlier" hidden><summary></summary><div class="earlier-runs"></div></details>
+      <details class="prompt"><summary>Prompt</summary>
+        <textarea class="prompt-in" rows="10" aria-label="Prompt sent to the model" spellcheck="false"></textarea>
+        <div class="prompt-bar"><span class="prompt-src"></span>
+          <button class="chip prompt-reset" title="Load the prompt under today's rules">Today's rules</button>
+          <button class="prompt-redo">Redo with this prompt · <span class="sc"></span></button></div>
+      </details>
       <div class="rnote">
         <input class="note-in" placeholder="Note for Redo, e.g. more frog, no rat teeth" aria-label="Note for redo">
         <button class="chip frogchip" title="Fill in the more-frog note">More frog</button>
@@ -802,7 +844,8 @@ function reviewRow(item) {
       </div></div>
     <div class="ractions"><span class="lock" hidden>🔒 Approved · locked</span><button class="unlock" hidden>Unlock to edit</button><button class="unpark" hidden>Back to review</button><button class="redo">Redo · <span class="sc"></span></button><button class="skip">Skip</button>
       <button class="restart" title="Fresh run from the NFT with no note; earlier runs move to an archive">Start over · <span class="sc"></span></button></div>`;
-  row.querySelector(".mono").textContent = item.fingerprint;
+  row.querySelector(".mono").textContent = item.fingerprint || item.id;
+  showClaude(row.querySelector(".claude"), item.prescreen);
   row.querySelectorAll(".sc").forEach((el) => { el.textContent = skinCost(); });
   if (item.approved) {
     row.classList.add("locked");
@@ -853,6 +896,7 @@ function reviewRow(item) {
   lastChip.hidden = !lastNote();
   lastChip.onclick = () => { noteInput.value = lastNote(); noteInput.focus(); };
   row.querySelector(".redo").onclick = () => redo(row);
+  setupPrompt(row);
   row.querySelector(".skip").onclick = () => skip(row);
   row.querySelector(".restart").onclick = () => restart(row);
   if (rvStatus === "aside") {
@@ -923,18 +967,42 @@ function rememberNote(note) {
   try { localStorage.setItem("fraug.redoNote", note); } catch { /* private mode: fine */ }
 }
 
-async function redo(row) {
+function setupPrompt(row) {
+  const box = row.querySelector(".prompt");
+  const input = row.querySelector(".prompt-in");
+  const src = row.querySelector(".prompt-src");
+  let loaded = null;
+  const load = async (which) => {
+    try {
+      loaded = loaded || await api(`/api/memes/${encodeURIComponent(row.dataset.id)}/prompt`);
+      const last = which !== "current" && loaded.last;
+      input.value = last || loaded.current;
+      input.dataset.original = input.value;
+      src.textContent = last ? "what the last run sent" : "today's rules (the last run's wasn't saved)";
+      if (which === "current") src.textContent = "today's rules";
+    } catch (error) { input.value = ""; src.textContent = error.message; }
+  };
+  box.addEventListener("toggle", () => { if (box.open && !input.value) load("last"); });
+  row.querySelector(".prompt-reset").onclick = () => load("current");
+  input.addEventListener("input", () => {
+    src.textContent = input.value === input.dataset.original ? src.textContent.replace(" (edited)", "") : "edited by you";
+  });
+  row.querySelector(".prompt-redo").onclick = () => redo(row, input.value.trim());
+}
+
+async function redo(row, prompt = null) {
   if (rvBusy) return;
   rvBusy = true;
   const note = row.querySelector(".note-in").value.trim();
-  const refine = row.refine;
+  const refine = prompt ? null : row.refine;
   if (refine && !note) { rvBusy = false; alert("Type what to change on that try first."); return; }
   if (!refine) rememberNote(note);
   const button = row.querySelector(".redo");
   button.disabled = true; button.textContent = "Making 3…";
   try {
     await api(`/api/memes/${encodeURIComponent(row.dataset.id)}/runs`, {
-      method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ note, refine }),
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(prompt ? { prompt, note } : { note, refine }),
     });
     const data = await api(`/api/review?status=${rvStatus}&offset=0&limit=1000`);
     const fresh = data.items.find((i) => i.id === row.dataset.id);
@@ -1013,6 +1081,26 @@ async function loadNft(body) {
 }
 $("nft-form").addEventListener("submit", (e) => { e.preventDefault(); loadNft({ id: $("asset").value }); });
 $("random").addEventListener("click", () => loadNft({ random: true }));
+$("skin-upload").addEventListener("click", () => $("skin-file").click());
+$("skin-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file || busy) return;
+  try {
+    const { id } = await api("/api/skins", {
+      method: "POST",
+      headers: { "X-Filename": encodeURIComponent(file.name || "character.png") },
+      body: file,
+    });
+    current = id;
+    $("note").value = "";
+    setStatus("Ready. Press Fraugify.");
+    await refresh();
+  } catch (error) {
+    $("work").classList.add("on");
+    setStatus(error.message, true);
+  }
+});
 
 refresh().catch((error) => { $("spend-text").textContent = error.message; });
 {

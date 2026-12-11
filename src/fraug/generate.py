@@ -11,6 +11,7 @@ from pathlib import Path
 
 from fraug.budget import check_cap, read_spend, record
 from fraug.library import Library, to_png
+from fraug.nft import in_collection
 from fraug.prompt import build_mutation_prompt, build_prompt, build_refine_prompt
 
 
@@ -43,9 +44,25 @@ class Config:
             price_per_image_usd=float(data["price_per_image_usd"]),
             tries_per_run=int(data["tries_per_run"]),
             monthly_cap_usd=float(cap_usd),
-            references=[root / ref for ref in data["references"]],
+            references=own_references(root) or [root / ref for ref in data["references"]],
             quality=data.get("quality"),
         )
+
+
+def skin_source(meta: dict) -> str:
+    """Where a SKIN's figure came from: the shared collection, another NFT, or an upload."""
+    if meta.get("source") == "upload":
+        return "upload"
+    return "collection" if in_collection(meta.get("unit")) else "nft"
+
+
+def own_references(root: Path) -> list[Path]:
+    """Your own fraug pictures in refs/mine/ (gitignored); they replace the shared reference."""
+    folder = Path(root) / "refs" / "mine"
+    if not folder.is_dir():
+        return []
+    images = (p for p in folder.iterdir() if p.suffix.lower() in {".png", ".jpg", ".jpeg", ".webp"})
+    return sorted(images)[:4]
 
 
 class Locked(Exception):
@@ -86,6 +103,17 @@ def _release(estimate: float) -> None:
         _reserved_usd = max(0.0, _reserved_usd - estimate)
 
 
+def skin_prompt(meta: dict, meme_id: str, *, note: str, reference_count: int) -> str:
+    """The prompt a SKIN run sends under the rules in force now."""
+    return build_mutation_prompt(
+        note=note,
+        reference_count=reference_count,
+        traits=meta["traits"],
+        source=skin_source(meta),
+        seed=meta.get("fingerprint") or meme_id,
+    )
+
+
 def run(
     library: Library,
     meme_id: str,
@@ -97,10 +125,13 @@ def run(
     now: datetime | None = None,
     chosen_fraug: Path | None = None,
     refine: tuple[int, int] | None = None,
+    prompt: str | None = None,
 ) -> RunResult:
     """One paid run. chosen_fraug: a saved pfp every person in a meme becomes (skins ignore it).
 
     refine=(run, try): edit that earlier try instead of starting over; the note says what changes.
+    prompt: a SKIN prompt the owner edited by hand, sent instead of the built one (no refine).
+    Every run saves the prompt it sent in prompt.txt.
     """
     now = now or datetime.now()
     input_path = library.input_path(meme_id)
@@ -110,6 +141,9 @@ def run(
     if meta.get("approved"):
         raise Locked("This SKIN is approved and locked; it can't be rerun or changed.")
     refs = len(config.references)
+    edited = (prompt or "").strip()
+    if edited and (refine is not None or meta["kind"] != "skin"):
+        raise ValueError("Only a SKIN redo can take an edited prompt.")
     if refine is not None:
         base = library.run_dir(meme_id, refine[0]) / f"try-{refine[1]}.png"
         if not base.is_file():
@@ -122,7 +156,9 @@ def run(
         note = f"[refine run {refine[0]} try {refine[1]}] {note.strip()}"
     elif meta["kind"] == "skin":
         # The fraug is the base; the NFT figure is absorbed into it as a mutation.
-        prompt = build_mutation_prompt(note=note, reference_count=refs, traits=meta["traits"])
+        prompt = edited or skin_prompt(meta, meme_id, note=note, reference_count=refs)
+        if edited:
+            note = f"[edited prompt] {note.strip()}".strip()
         images = [*config.references, input_path]
         shape = "square"
     elif chosen_fraug is not None:
@@ -166,6 +202,7 @@ def run(
                 (staging / f"try-{i}.png").write_bytes(to_png(data))
                 tries.append(final / f"try-{i}.png")
             (staging / "note.txt").write_text(note)
+            (staging / "prompt.txt").write_text(prompt)
             if uses_chosen:
                 (staging / "fraug.png").write_bytes(chosen_fraug.read_bytes())
             (staging / "response.json").write_text(json.dumps(result.raw, indent=2))

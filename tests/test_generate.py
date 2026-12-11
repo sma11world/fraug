@@ -8,6 +8,7 @@ from PIL import Image
 from fraug.budget import read_spend, record
 from fraug.generate import CapReached, Config, ModelResult, run
 from fraug.library import Library
+from fraug.nft import POLICY_ID
 
 NOW = datetime(2026, 11, 25, 9, 0)
 
@@ -198,7 +199,7 @@ def test_nft_items_mutate_the_fraug_base_in_a_square(tmp_path):
     item = library.add_nft(
         png_bytes(),
         fingerprint="asset1l53rz8mh9f7wt2jrt78kxeppgp3gh3cnrmjcrl",
-        unit="e97a" + "00" * 10,
+        unit=POLICY_ID + "00" * 10,
         traits=["Rat", "Open Eyes"],
         today=date(2026, 11, 25),
     )
@@ -342,3 +343,51 @@ def test_runs_overlap_but_the_cap_counts_runs_in_flight(tmp_path):
     go_one(ids[2])
     assert outcomes[ids[2]] == "cap"
     assert read_spend(ledger, cap_usd=0.65, now=NOW).spent_usd == pytest.approx(0.6)
+
+
+def _skin_prompt(tmp_path, add):
+    ref = tmp_path / "fraug.png"
+    ref.write_bytes(png_bytes())
+    library = Library(tmp_path / "library")
+    item = add(library)
+    model = FakeModel()
+    config = Config("fake/model", 0.07, 1, 20.0, [ref])
+    run(library, item, note="", config=config, ledger=tmp_path / "l.jsonl", call_model=model)
+    return model.calls[0][1], model.shapes
+
+
+def test_an_uploaded_character_still_becomes_a_fraug_pfp(tmp_path):
+    prompt, shapes = _skin_prompt(
+        tmp_path, lambda lib: lib.add_skin_image(png_bytes(), "my guy.png", today=date.today())
+    )
+    assert shapes == ["square"]
+    assert "Image 2 is a character: an NFT, a toy, a drawing" in prompt
+    assert "3D toy figure" not in prompt and "new fraug profile picture" in prompt
+
+
+def test_an_nft_from_another_collection_gets_the_neutral_wording(tmp_path):
+    prompt, _ = _skin_prompt(
+        tmp_path,
+        lambda lib: lib.add_nft(
+            png_bytes(), fingerprint="asset1x", unit="ab" * 30, traits=[], today=date.today()
+        ),
+    )
+    assert "Image 2 is a character from an NFT collection" in prompt
+
+
+def test_your_own_fraug_pictures_replace_the_shared_reference(tmp_path):
+    (tmp_path / "refs").mkdir()
+    (tmp_path / "refs" / "fraug-original.png").write_bytes(png_bytes())
+    data = {"model": "m", "price_per_image_usd": 0.04, "tries_per_run": 1}
+    (tmp_path / "config.json").write_text(
+        json.dumps({**data, "references": ["refs/fraug-original.png"]})
+    )
+    shared = Config.load(tmp_path / "config.json", cap_usd=5)
+    assert [p.name for p in shared.references] == ["fraug-original.png"]
+    mine = tmp_path / "refs" / "mine"
+    mine.mkdir()
+    (mine / "notes.txt").write_text("not an image")
+    (mine / "b.webp").write_bytes(png_bytes(fmt="WEBP"))
+    (mine / "a.png").write_bytes(png_bytes())
+    own = Config.load(tmp_path / "config.json", cap_usd=5)
+    assert [p.name for p in own.references] == ["a.png", "b.webp"]

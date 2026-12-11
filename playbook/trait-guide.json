@@ -1,0 +1,406 @@
+{
+ "policy": "e97a1fdfdac2c03b7dd3195e8781f6569755bcf8035a4a54955d210b",
+ "general": {
+  "Head": "Traits ending in Head are the figure's face, not a hat: fraug's face replaces it. Plain color heads turn the whole fraug that color; other heads show as a small token on top. No hoods unless a trait rule asks for one done right (Shark's hoodie)."
+ },
+ "traits": {
+  "Rat": {
+   "category": "Base",
+   "good": "The mouse costume becomes color and pattern: patches on head and body, the tail behind the shoulder. Ears vary per NFT: none, small rounded rat ears, or big round rat ears in the costume's colors (picked by the generator).",
+   "bad": "Whiskers, buck teeth, a hood wrapping the head, a chrome or glass bubble over the head.",
+   "refs": [
+    "2026-11-30-asset1sxqyzmsegwa4pu5eahh3hcu35n3hd49th5af8p",
+    "2026-11-26-asset1gcqkdary4s4ff05yut22f0p0kmlgy3vwgflx2c"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Kong": {
+   "category": "Base",
+   "good": "A brown monkey-fraug: the whole skin, head and body, in the costume's brown clay with a lighter tan mouth area and tan patches on the chest and arms, tan inside the ears, two small round monkey ears at the sides; still fraug's flat frog head, big eyes on top, long flat mouth.",
+   "bad": "Any hood, fur, hair or wig around the head; a gorilla face, muzzle or snout; a green face inside a dark hood.",
+   "refs": [
+    "2026-11-30-asset1j5c7kk8mk2lfe703em4ldxppw7tglusvap7flu",
+    "2026-11-25-asset14au77j0p94wvdhphxa40mpsg674dnddqzgeuj7",
+    "2026-12-08-asset1l4r8ghzj82tyhapu6at969j6yc4w5zn3grnymr"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Dino": {
+   "category": "Base",
+   "good": "Fraug stays green; rounded dorsal spikes in the costume's color from the top of the head down the back; a few spots of that color on the arms; the dino tail behind.",
+   "bad": "A dino hood wrapping the head, a glass or chrome helmet, the dino mask or snout over the face.",
+   "refs": [
+    "2026-12-08-asset167dg37fzjwxztxqdy9gau3za3mes3zancpkngx"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "8Ball Head": {
+   "category": "Head",
+   "good": "A small 8-ball sitting on top of fraug's head, or an 8-ball badge on the forehead.",
+   "bad": "An 8-ball face mask or visor over the face.",
+   "refs": [
+    "2026-12-08-asset1ewdk0w0qr4rwx3fflyp6zuzwefhhdcprucg0lk"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Alien Head": {
+   "category": "Head",
+   "good": "Two thin antennae with round ball tips on top of the head, in the costume's color.",
+   "bad": "An alien-face badge or icon, a cap, a chrome or glass helmet or bubble, extra eyes.",
+   "refs": [
+    "2026-12-08-asset16hqkt4pujhq7aftpd7s8lrqxhhmhf5ey3j6hrv"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Bear Head": {
+   "category": "Head",
+   "good": "Nothing of the bear on the face; at most a small smooth brown cap on top.",
+   "bad": "Bear face, bear ears, muzzle or snout; a hood with the bear face.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Berry Cardinal Head": {
+   "category": "Head",
+   "good": "A small red berry cap with seed dots on top of the head.",
+   "bad": "A red berry face or mask; black hair or fur hood.",
+   "refs": [
+    "2026-12-08-asset1z58sjrhfa93qvy4yaqqk4vrz79wkr4c3ewt2fr"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Black Cat Head": {
+   "category": "Head",
+   "good": "Face fully green; two small pointed black cat ears on top are allowed; a tiny black cat token on top is fine too.",
+   "bad": "A cat face on fraug's face or inside a hood, black band across the face, cat on the shirt.",
+   "refs": [
+    "2026-11-30-asset12geqw3gyrqjxwad59sm8cqkz9ppychpjxfw2ev"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Brown Head": {
+   "category": "Head",
+   "good": "Fraug's whole skin, head, face, hands and body, in smooth brown clay (wins over a body color); still fraug's shape.",
+   "bad": "A brown cap or patch on a green fraug; a brown hood, hair or mask.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Dark Brown Head": {
+   "category": "Head",
+   "good": "Fraug's whole skin, head, face, hands and body, in smooth dark brown clay (wins over a body color); still fraug's shape.",
+   "bad": "A dark brown cap or patch on a green fraug; a dark brown hood, hair or mask.",
+   "refs": [
+    "2026-12-08-asset13hh68krs37tpr4hhn6wskg0drq8s353mdu0y7m"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Light Brown Head": {
+   "category": "Head",
+   "good": "Fraug's whole skin, head, face, hands and body, in smooth light brown clay (wins over a body color); still fraug's shape.",
+   "bad": "A light brown cap or patch on a green fraug; a light brown hood, hair or mask.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Cream Head": {
+   "category": "Head",
+   "good": "Fraug's whole skin, head, face, hands and body, in smooth cream clay (wins over a body color); still fraug's shape.",
+   "bad": "A cream cap or patch on a green fraug; a cream hood, hair or mask.",
+   "refs": [
+    "2026-12-08-asset1fng65zr77vdu4pudwe9gs9xeerw9fzlph2fr88"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Pale Head": {
+   "category": "Head",
+   "good": "Fraug's whole skin, head, face, hands and body, in smooth pale pinkish beige clay (wins over a body color); still fraug's shape.",
+   "bad": "A pale pinkish beige cap or patch on a green fraug; a pale pinkish beige hood, hair or mask.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "White Head": {
+   "category": "Head",
+   "good": "Fraug's whole skin, head, face, hands and body, in smooth white clay (wins over a body color); a crest of a few short rounded white spikes on top.",
+   "bad": "A white cap on a green fraug; a white hood, hair or afro; a white face mask.",
+   "refs": [
+    "2026-11-26-asset1reule96sams95mkj0wddv0j7tjcr0jxt8duvpx"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Tan Head": {
+   "category": "Head",
+   "good": "Fraug's whole skin, head, face, hands and body, in smooth tan clay (wins over a body color); still fraug's shape.",
+   "bad": "A tan cap or patch on a green fraug; a tan hood, hair or mask.",
+   "refs": [
+    "2026-11-30-asset1p6fdakz49pma45vwuycy4qkydgqqhf8j6wdrw0"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Chocolate Head": {
+   "category": "Head",
+   "good": "Fraug's whole skin, head, face, hands and body, in smooth chocolate brown clay (wins over a body color); still fraug's shape.",
+   "bad": "A chocolate brown cap or patch on a green fraug; a chocolate brown hood, hair or mask.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Mango Head": {
+   "category": "Head",
+   "good": "Fraug's whole skin, head, face, hands and body, in smooth mango orange clay (wins over a body color); still fraug's shape.",
+   "bad": "A mango orange cap or patch on a green fraug; a mango orange hood, hair or mask.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Black Head": {
+   "category": "Head",
+   "good": "Fraug's whole skin, head, face, hands and body, in smooth glossy black clay (wins over a body color); still fraug's shape.",
+   "bad": "A glossy black cap or patch on a green fraug; a glossy black hood, hair or mask.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Camo Head": {
+   "category": "Head",
+   "good": "Camo patches on the top of fraug's head and on the body; the face below the eyes green.",
+   "bad": "Full camo face, camo helmet.",
+   "refs": [
+    "2026-12-08-asset1sljh8rjxv7jnyrrlcdqukuetut6lzlh9vs3ljz"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Cheese Head": {
+   "category": "Head",
+   "good": "A yellow cheese-wedge hat with holes sitting on top of the head.",
+   "bad": "Cheese face, cheese ears.",
+   "refs": [
+    "2026-12-08-asset1f8e20kucesumhy082p5e5t9zmkdsuqq7xly7xy"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Clown Head": {
+   "category": "Head",
+   "good": "Green curly clown-hair tufts at the sides of the head.",
+   "bad": "Clown nose, white clown face.",
+   "refs": [
+    "2026-12-08-asset1kuc326kxfwuexhtqs8z3ujrr85epp6f09v9f02"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Green Lab Head": {
+   "category": "Head",
+   "good": "No visor; at most a small biohazard badge on the chest or a strap.",
+   "bad": "A glowing green biohazard visor across the eyes or face.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Blue Lab Head": {
+   "category": "Head",
+   "good": "A small blue lab badge with its symbol on a forehead strap, or on the chest.",
+   "bad": "A glowing blue visor over the face, black helmet.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Purple Lab Head": {
+   "category": "Head",
+   "good": "Purple patches on the head and a small radiation-symbol badge.",
+   "bad": "A glowing purple visor over the face.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Lizard Head": {
+   "category": "Head",
+   "good": "A small green lizard crest or scales on top of the head.",
+   "bad": "A dino or lizard hood around the head, a purple hood with horns.",
+   "refs": [
+    "2026-12-08-asset1vuxm0cvtx5nmfz8vkec9w6z3q3pm2c3rz8d8rr"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Orange Cat Head": {
+   "category": "Head",
+   "good": "Face fully green; two small pointed orange cat ears on top are allowed.",
+   "bad": "Orange cat face on the face, in a hood or printed on the shirt; whisker marks.",
+   "refs": [
+    "2026-11-30-asset1k40340wdenurf02pgehz29gsdw8naxg98rf5w8"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Green Octopus Head": {
+   "category": "Head",
+   "good": "Short green tentacles hanging from the top and sides like dreadlocks, from the cheeks like a beard, or both; eyes and face uncovered.",
+   "bad": "Tentacles over the eyes; a colored face.",
+   "refs": [
+    "2026-11-30-asset1zn775wlsvvl5t38g52n00lw5m6rrjma6dex2rr"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Purple Octopus Head": {
+   "category": "Head",
+   "good": "Short purple tentacles with lighter suction-cup rings hanging from the top and sides of the head like dreadlocks, from the cheeks like a beard, or both; eyes and face uncovered.",
+   "bad": "Tentacles over the eyes; a purple face.",
+   "refs": [
+    "2026-11-25-asset17sfdxss0nz4qdur09cg3czsktv93jmyd0q7efr"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Token Head": {
+   "category": "Head",
+   "good": "A small gold coin token on the forehead or top of the head.",
+   "bad": "Chrome helmet, mouse ears, a coin face.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "World Head": {
+   "category": "Head",
+   "good": "Fraug's skin becomes a globe: grey clay with blue ocean and green continent patches on the head, face and hands; still fraug's flat frog head, eyes on top, long flat mouth.",
+   "bad": "A globe helmet, a round globe face or mask, a hood.",
+   "refs": [
+    "2026-11-25-asset1zguah02graqvm823xxr82lwt4tsu0v92dn5742",
+    "2026-11-30-asset1u7jfcuw07j48vum9gnah92wkz0mm5q2sayluy6"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Yellow Head": {
+   "category": "Head",
+   "good": "Fraug's whole skin, head, face, hands and body, in smooth yellow clay (wins over a body color); still fraug's shape.",
+   "bad": "A yellow cap or patch on a green fraug; a yellow hood, hair or mask.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Brown Dog Head": {
+   "category": "Head",
+   "good": "Floppy brown dog ears at the sides are allowed (owner, 2026-12-10).",
+   "bad": "A dog face, muzzle or nose.",
+   "refs": [
+    "2026-11-30-asset1nwg0v9v7uhn7v8v9k4x0c7kwx27mc7vedmdgq7",
+    "2026-11-30-asset1s5hplc8xczcdj723nazfh8lgaarwe927xg9wr7"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "White/Black Dog Head": {
+   "category": "Head",
+   "good": "Floppy black dog ears at the sides are allowed (owner, 2026-12-10).",
+   "bad": "A white dog face or muzzle.",
+   "refs": [
+    "2026-12-08-asset1cx06qye643w2hjralffnaqyw3gpvsvcnp7kjq4"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Black Unknown Head": {
+   "category": "Head",
+   "good": "A row of black spikes as a crest on top of the head.",
+   "bad": "A black spiky face.",
+   "refs": [
+    "2026-11-30-asset1kur85r2xmnq8mfqam3x6u2ycex9qknnszdcacv"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Blue Unknown Head": {
+   "category": "Head",
+   "good": "A row of blue spikes as a crest on top of the head.",
+   "bad": "A blue spiky face.",
+   "refs": [
+    "2026-12-08-asset1z67j0ym6qezru64z6z70gzwrsth7e6lph8ry3p"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Gold Head": {
+   "category": "Head",
+   "good": "Gold metallic accents and crest; the face stays green clay.",
+   "bad": "A gold face or gold helmet.",
+   "refs": [
+    "2026-12-08-asset1q3dnfsqhpajzeun46lqukekx9ldatweqgljcea"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Evil Spirit Head": {
+   "category": "Head",
+   "good": "A small black cap on top of the head (no approved example yet).",
+   "bad": "A black face, glowing red eyes.",
+   "refs": [],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Shark": {
+   "category": "Base",
+   "good": "A smooth grey shark hoodie: shark-head hood with a dorsal fin on top and side fins; fraug's whole green face open in front; big white eyes on top of the hood.",
+   "bad": "Shark teeth, jaws, gills or shark eyes on the hood; fur or hair; the face covered or grey.",
+   "refs": [
+    "2026-12-08-asset1a36z4ngzsfel6f9hktxcxj6gg2xykvvvxwrw89",
+    "2026-11-26-asset1w0emy2lq9m9wwyfnheflzt2hw2rkth3jplch02"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Black Body": {
+   "category": "Body",
+   "good": "Fraug's whole skin, head, face and hands, in smooth matte black clay; big white eyes on top; still fraug's flat frog head and long flat mouth.",
+   "bad": "Black patches only, a black mask, a black hood.",
+   "refs": [
+    "2026-11-25-asset17sfdxss0nz4qdur09cg3czsktv93jmyd0q7efr"
+   ],
+   "status": "draft",
+   "by": "owner"
+  },
+  "Dizzy Eyes": {
+   "category": "Eyes",
+   "good": "Fraug's own big white eyes with bright magenta-and-yellow swirl pupils.",
+   "bad": "Extra eyes; glasses over the swirls.",
+   "refs": [
+    "2026-11-26-asset1reule96sams95mkj0wddv0j7tjcr0jxt8duvpx"
+   ],
+   "status": "draft",
+   "by": "owner"
+  }
+ },
+ "decisions": [
+  "2026-12-10: no hoods on any SKIN; hood color becomes patches or fraug green.",
+  "2026-12-10: ears allowed only for dog and cat head traits.",
+  "2026-12-10: octopus tentacles as dreadlocks, beard or both; never over the eyes.",
+  "2026-12-10: Earring stays dropped.",
+  "2026-12-10: Rat may have rat ears; variety wanted (none / small / big, picked per NFT).",
+  "2026-12-10: Kong = brown monkey-fraug (whole skin brown, small round ears), owner's reference …7flu.",
+  "2026-12-10: Dino reference …kngx (owner: perfect); Shark reference …rw89 (owner: good).",
+  "2026-12-10: hoods are OK if done right; Shark gets a smooth shark hoodie (owner loves it). Other traits stay hood-free unless a rule says so.",
+  "2026-12-10: World Head = globe skin (grey with ocean and continent patches), owner's pick …5742 (perfect).",
+  "2026-12-10: second Kong reference …euj7 (owner: perfect).",
+  "2026-12-10: Black Body = whole skin black; Purple Octopus dreadlocks with suction-cup rings; owner's pick …7efr (perfect for both).",
+  "2026-12-10: Rat reference …lx2c (owner: good), the big-ears look.",
+  "2026-12-10: White Head = whole white fraug with a short white spike crest, wins over the body color; Dizzy Eyes = swirl pupils; owner's pick …duvpx (perfect).",
+  "2026-12-10: every plain color head (Cream, Pale, Tan, Light/Dark Brown, Brown, Chocolate, Mango, Yellow, Black, White) turns the whole fraug that color, over any body color.",
+  "2026-12-10: more owner picks: Kong …grnymr, Shark …plch02, World Head …ayluy6 (amazing), Brown Dog Head …xg9wr7.",
+  "2026-12-10: Alien Head = antennae with ball tips (from 263 approvals); no alien-face badges (a redo invented one)."
+ ]
+}

@@ -3,7 +3,7 @@
 | Word | Means |
 |---|---|
 | **fraug** | The character: a small handmade clay frog. A species, so fraugs can differ, but the look is fixed: wide flat head, big round white eyes on top, long flat mouth, green clay. |
-| **NFT** | One figure from the collection (Cardano policy `e97a1fdfdac2c03b7dd3195e8781f6569755bcf8035a4a54955d210b`). Always referred to by asset fingerprint, never by a readable name. |
+| **NFT** | One figure from the shared collection (Cardano policy `e97a1fdfdac2c03b7dd3195e8781f6569755bcf8035a4a54955d210b`). Always referred to by asset fingerprint, never by a readable name. |
 | **asset ID / fingerprint** | `asset1…` (CIP-14). Also accepted: the full unit hex (policy + name) or just the asset name hex. Gallery files are named by fingerprint. |
 | **SKIN** | A fraug that absorbed one NFT's costume, colors, props and backdrop. Also the page tab where you make them. |
 | **Fraugify** | The button that calls the image model (costs money). |
@@ -24,3 +24,9 @@
 | **my fraug** | One saved try chosen as *the* fraug that memes use. SKINs ignore it. |
 | **cap** | Your own monthly spending limit, set by `make init CAP=…` and kept in `data/settings.json` on your machine. Spending stops there. |
 | **init** | `make init`: the required setup step. Saves your cap locally and your fal key in `.env`. `make check-init` says whether it's done. |
+| **refs/mine/** | Your own fraug pictures (1–4). When the folder has any, they replace the shared reference. Gitignored. |
+| **upload** | **Upload any character picture** in the SKIN tab: any character becomes a fraug. Stays local. |
+| **collection/mine/** | Where approved SKINs of other NFTs and uploads go. Never in the shared gallery. |
+| **prescreen** | Claude's first look: `make prescreen` lists new SKINs, Claude judges each at full size and records pass or redo. The REVIEW tab shows it; a person still decides. |
+| **backtest** | Claude judging SKINs a person already decided, without seeing the decision, to measure agreement (`--backtest`, `score --backtest`). |
+| **agreement** | How often Claude's verdict matched the person's (`make prescreen-score`). Its misses show taste that isn't written down yet. |
