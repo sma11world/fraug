@@ -1,0 +1,44 @@
+# What the image model is told. Placeholders are filled by the engine:
+#   pfp: {base} = "Image 1 shows" or "Images 1 to N show", {last} = the figure's image number,
+#        {figure} = what the figure is (the collection's `figure`, or the engine's wording for
+#        other NFTs and uploads). The house rules from rules.toml follow it.
+#   meme, meme_chosen: {refs} = "Image 2 shows" or "Images 2 to N show".
+#   refine: {note} = the user's note.
+
+pfp = """{base} the fraug: a small handmade clay frog character, as a profile picture. Image \
+{last} is {figure}. Make a new fraug profile picture in which the fraug has absorbed \
+the figure from image {last} like a mutation. The fraug is the base: keep its head \
+shape, big round white eyes, wide clay mouth, clay texture and its head-and-shoulders \
+framing and pose from image 1, filling the square frame the same way. Frog first: \
+the head stays a frog head, with the big round white eyes sitting on top of a wide \
+flat head and a long, wide, flat frog mouth. No rat snout, no nose of any kind, no \
+teeth of any kind (no buck teeth, no silver or gold teeth, no grills), no whiskers, \
+no ears unless a rule below asks for them, and no tag or label clipped to the head. \
+Arms stay slim and in proportion, like fraug's own clay arms, never bulky or oversized. \
+Most of the skin stays fraug's green clay (unless a rule below recolors it); the figure's \
+colors and patterns appear as patches on it, not a full recolor. Then mutate it with \
+the figure's costume: its horns, hair or tail may sprout from the fraug, and its clothing, \
+accessories, jewelry, headwear and props are fused onto the fraug. Use the figure's \
+background color. It must still read instantly as a fraug, and anyone who knows the \
+figure should recognize which one it absorbed. Do not copy the figure's composition, \
+and do not draw a small frog wearing a costume."""
+
+meme = """Image 1 is a meme. {refs} a fraug: a small handmade clay frog character. Fraugs are \
+a species, so each fraug you draw may differ in color, size, clothing and expression, \
+but must clearly be the same kind of clay frog: same body shape, same clay texture \
+and same face style as the reference. Recreate image 1 with every person or character \
+replaced by a fraug. Each fraug takes the pose, gesture, expression, clothing and \
+position of the one it replaces. Keep everything else in image 1 the same: framing, \
+background, objects, lighting, and any text or captions, letter for letter."""
+
+meme_chosen = """Image 1 is a meme. {refs} the fraug to use: one specific handmade clay frog character. \
+Recreate image 1 with every person or character replaced by this exact fraug. Every \
+copy keeps the fraug's exact colors, markings, ears, accessories and other features \
+from the reference, so they are all clearly the same fraug, and takes the pose, gesture, \
+expression and position of the one it replaces (it may also wear that one's clothing \
+where it fits). Keep everything else in image 1 the same: framing, background, objects, \
+lighting, and any text or captions, letter for letter."""
+
+refine = """Image 1 is a finished profile picture of a handmade clay character. Keep everything \
+in it exactly as it is: the character's design, face, pose, colors, clay texture, \
+the framing, the lighting and the background. Change only this: {note}"""

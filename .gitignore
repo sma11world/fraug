@@ -8,8 +8,10 @@ library/
 data/
 out/
 collection/
-# Your own fraug reference pictures (they replace refs/fraug-original.png)
-refs/mine/
+# `fraug rules`: made from your library
+playbook/report.md
+# Your own pictures of the character (they replace its shared references)
+character/refs/mine/
 samples/
 local.mk
 

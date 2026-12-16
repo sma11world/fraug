@@ -1,16 +1,15 @@
 import json
-import threading
 from datetime import datetime
 
-import httpx
 import pytest
-from conftest import png_bytes
-from test_nft import FP_23, FP_26, NAME_23, NAME_26, FakeChain
+from conftest import FIRST_POLICY, png_bytes, serving
+from fake_chain import FP_23, FP_26, NAME_23, NAME_26, FakeChain
 
-from fraug.budget import record
-from fraug.generate import Config, ModelResult
-from fraug.nft import POLICY_ID, Collection
-from fraug.server import App, make_server
+from fraug.engine import Config, ModelResult
+from fraug.engine.budget import record
+from fraug.gallery import Gallery, Pick
+from fraug.sources.cardano import Collection
+from fraug.surfaces.page import App
 
 HEADERS = {"X-Fraug": "1"}
 
@@ -44,18 +43,23 @@ def server(tmp_path):
         config=config,
         call_model=model,
         collection=Collection(
-            tmp_path / "skin", get_json=FakeChain().get_json, get_bytes=FakeChain().get_bytes
+            tmp_path / "skin",
+            policy=FIRST_POLICY,
+            get_json=FakeChain().get_json,
+            get_bytes=FakeChain().get_bytes,
         ),
     )
-    httpd = make_server(app, port=0)
-    thread = threading.Thread(target=httpd.serve_forever, daemon=True)
-    thread.start()
-    port = httpd.server_address[1]
-    client = httpx.Client(base_url=f"http://127.0.0.1:{port}", timeout=10)
-    yield client, app, model
-    client.close()
-    httpd.shutdown()
-    httpd.server_close()
+    with serving(app) as client:
+        yield client, app, model
+
+
+def first(app):
+    """The first collection's gallery in this test's own repo."""
+    return Gallery.at(FIRST_POLICY[:8], app.root)
+
+
+def pngs(app):
+    return app.root / "collection" / "skins" / FIRST_POLICY[:8]
 
 
 def upload(client, data=None, name="cat meme.png"):
@@ -203,13 +207,13 @@ def add_nft(client, **body):
 
 def test_nft_by_any_id_form_opens_one_item_named_by_fingerprint(server):
     client, app, _ = server
-    ids = [add_nft(client, id=x).json()["id"] for x in (FP_23, POLICY_ID + NAME_23, NAME_23)]
+    ids = [add_nft(client, id=x).json()["id"] for x in (FP_23, FIRST_POLICY + NAME_23, NAME_23)]
     assert len(set(ids)) == 1
     assert ids[0].endswith(FP_23)
     item = client.get("/api/state").json()["memes"][0]
     assert item["kind"] == "skin"
     assert item["fingerprint"] == FP_23
-    assert item["unit"] == POLICY_ID + NAME_23
+    assert item["unit"] == FIRST_POLICY + NAME_23
 
 
 def test_nft_state_shows_no_readable_name_or_traits(server):
@@ -217,7 +221,7 @@ def test_nft_state_shows_no_readable_name_or_traits(server):
     add_nft(client, id=FP_23)
     text = client.get("/api/state").text
     assert "Figure" not in text
-    assert "Rat" not in text
+    assert "Antenna" not in text
 
 
 def test_bad_nft_id_is_a_400_and_costs_nothing(server):
@@ -286,19 +290,19 @@ def test_review_lists_generated_skins_and_approve_moves_them(server):
     approved = client.get("/api/review?status=approved").json()
     assert approved["counts"]["approved"] == 1
     assert approved["items"][0]["approved"] == {"run": 1, "try": 1}
-    assert (app.collection_out / f"{FP_23}.png").is_file()
-    assert (app.gallery_out / f"{FP_23}.webp").is_file()  # the web copy that goes in git
+    assert (pngs(app) / f"{FP_23}.png").is_file()
+    assert (first(app).pictures / f"{FP_23}.webp").is_file()  # the web copy that goes in git
 
 
 def test_approving_keeps_picks_made_on_other_machines(server):
     client, app, _ = server
-    app.picks_file.parent.mkdir(parents=True, exist_ok=True)
+    first(app).picks_file.parent.mkdir(parents=True, exist_ok=True)
     theirs = {"item": "2026-01-01-elsewhere", "run": 1, "try": 1}
-    app.picks_file.write_text(json.dumps({FP_26: theirs}))
+    first(app).picks_file.write_text(json.dumps({FP_26: theirs}))
     item = add_nft(client, id=FP_23).json()["id"]
     fraugify(client, item)
     client.post(f"/api/memes/{item}/approve", json={"run": 1, "try": 1}, headers=HEADERS)
-    assert json.loads(app.picks_file.read_text()) == {
+    assert json.loads(first(app).picks_file.read_text()) == {
         FP_23: {"item": item, "run": 1, "try": 1},
         FP_26: theirs,
     }
@@ -317,9 +321,9 @@ def test_review_shows_the_note_each_run_used(server):
     client, _, _ = server
     item = add_nft(client, id=FP_23).json()["id"]
     fraugify(client, item)
-    fraugify(client, item, note="more frog")
+    fraugify(client, item, note="more tin")
     runs = client.get("/api/review?status=pending").json()["items"][0]["runs"]
-    assert [(r["run"], r["note"]) for r in runs] == [(2, "more frog"), (1, "")]
+    assert [(r["run"], r["note"]) for r in runs] == [(2, "more tin"), (1, "")]
 
 
 def test_refine_edits_that_exact_try_with_the_note(server):
@@ -366,13 +370,17 @@ def test_restart_makes_a_fresh_run_and_archives_the_old_ones(server):
     client, app, _ = server
     item = add_nft(client, id=FP_23).json()["id"]
     fraugify(client, item)
-    fraugify(client, item, note="more frog")
+    fraugify(client, item, note="more tin")
     response = client.post(f"/api/memes/{item}/restart", json={}, headers=HEADERS)
     assert response.status_code == 200, response.text
     assert app.library.runs(item) == [3]
     assert (app.library.run_dir(item, 3) / "note.txt").read_text() == ""
     archives = list((app.library.meme_dir(item) / "runs-archive").iterdir())
     assert len(archives) == 1 and sorted(p.name for p in archives[0].iterdir()) == ["001", "002"]
+    assert app.library.meta(item)["rejects"] == [
+        {"run": 1, "reasons": [], "note": "more tin"},
+        {"run": 2, "reasons": []},
+    ]
     assert [i["id"] for i in client.get("/api/review?status=pending").json()["items"]] == [item]
 
 
@@ -424,7 +432,7 @@ def test_every_approval_is_written_to_the_tracked_picks_file(server):
     item = add_nft(client, id=FP_23).json()["id"]
     fraugify(client, item)
     client.post(f"/api/memes/{item}/approve", json={"run": 1, "try": 1}, headers=HEADERS)
-    picks = json.loads(app.picks_file.read_text())
+    picks = json.loads(first(app).picks_file.read_text())
     assert picks[FP_23] == {"item": item, "run": 1, "try": 1}
 
 
@@ -438,9 +446,9 @@ def test_bulk_review_approves_the_rest_and_redoes_rejects_in_the_background(serv
     fraugify(client, b)
     response = client.post("/api/review/bulk", json={"approve": [a], "redo": [b]}, headers=HEADERS)
     assert response.status_code == 200, response.text
-    assert response.json() == {"approved": 1, "queued": 1, "aside": 0}
+    assert response.json() == {"approved": 1, "queued": 1, "aside": 0, "already_shared": 0}
     assert app.library.meta(a)["approved"] == {"run": 1, "try": 1}
-    assert (app.gallery_out / f"{FP_23}.webp").is_file()
+    assert (first(app).pictures / f"{FP_23}.webp").is_file()
     for _ in range(100):
         if not app.redoing:
             break
@@ -449,7 +457,7 @@ def test_bulk_review_approves_the_rest_and_redoes_rejects_in_the_background(serv
     assert len(app.library.tries(b, 2)) == 1  # redos are one try
     # approved items are never redone, even if asked
     again = client.post("/api/review/bulk", json={"approve": [], "redo": [a]}, headers=HEADERS)
-    assert again.json() == {"approved": 0, "queued": 0, "aside": 0}
+    assert again.json() == {"approved": 0, "queued": 0, "aside": 0, "already_shared": 0}
     assert app.library.runs(a) == [1]
 
 
@@ -462,7 +470,7 @@ def test_set_aside_items_leave_the_queue_until_put_back(server):
     response = client.post(
         "/api/review/bulk", json={"approve": [b], "redo": [], "aside": [a]}, headers=HEADERS
     )
-    assert response.json() == {"approved": 1, "queued": 0, "aside": 1}
+    assert response.json() == {"approved": 1, "queued": 0, "aside": 1, "already_shared": 0}
     assert client.get("/api/review?status=pending").json()["items"] == []
     aside = client.get("/api/review?status=aside").json()
     assert [i["id"] for i in aside["items"]] == [a] and aside["counts"]["aside"] == 1
@@ -494,8 +502,9 @@ def test_unlock_lets_the_owner_edit_again_and_keeps_the_old_pick_on_record(serve
     assert client.post(f"/api/memes/{a}/unlock", json={}, headers=HEADERS).status_code == 200
     meta = app.library.meta(a)
     assert "approved" not in meta and meta["previously_approved"] == {"run": 1, "try": 1}
-    assert (app.collection_out / f"{FP_23}.png").is_file()  # old image stays until re-approved
-    assert json.loads(app.picks_file.read_text()) == {}
+    assert (pngs(app) / f"{FP_23}.png").is_file()  # old image stays until re-approved
+    assert first(app).pick(FP_23) == Pick(a, 1, 1)  # and so do the shared copy and its entry
+    first(app).fingerprints_file.write_text(f"{FP_23}\n")
     assert fraugify(client, a, note="slimmer arms").status_code == 200  # editable again
     assert (
         client.post(
@@ -503,7 +512,8 @@ def test_unlock_lets_the_owner_edit_again_and_keeps_the_old_pick_on_record(serve
         ).status_code
         == 200
     )
-    assert json.loads(app.picks_file.read_text())[FP_23]["run"] == 2
+    assert first(app).pick(FP_23) == Pick(a, 2, 1)
+    assert [p for p in first(app).check() if "EXIF" not in p] == []
 
 
 def test_skin_edits_make_one_try_and_memes_keep_three(server):
@@ -590,16 +600,16 @@ def test_reject_reasons_steer_the_redo_and_are_recorded(server):
     fraugify(client, a)
     client.post(
         "/api/review/bulk",
-        json={"approve": [], "redo": [a], "reasons": {a: ["ears", "muzzle", "bogus"]}},
+        json={"approve": [], "redo": [a], "reasons": {a: ["rust", "bogus"]}},
         headers=HEADERS,
     )
     for _ in range(100):
         if not app.redoing:
             break
         time.sleep(0.05)
-    assert "Absolutely no ears" in seen[-1] and "muzzle" in seen[-1]
+    assert "No rust anywhere." in seen[-1]
     rejects = app.library.meta(a)["rejects"]
-    assert rejects == [{"run": 1, "reasons": ["ears", "muzzle"]}]
+    assert rejects == [{"run": 1, "reasons": ["rust"]}]
 
 
 def upload_skin(client, name="my guy.png"):
@@ -614,75 +624,33 @@ def test_an_uploaded_character_becomes_a_skin_that_stays_local(server):
     response = client.post(f"/api/memes/{item}/approve", json={"run": 1, "try": 1}, headers=HEADERS)
     assert response.status_code == 200, response.text
     assert (app.mine_out / f"{item}.png").is_file()
-    assert not app.gallery_out.exists() or not list(app.gallery_out.iterdir())
-    assert not list(app.collection_out.glob("*.png"))  # the shared collection folder
-    assert json.loads(app.picks_file.read_text()) == {}
+    assert not first(app).pictures.exists() or not list(first(app).pictures.iterdir())
+    assert not list(pngs(app).glob("*.png"))  # the shared collection folder
+    assert not first(app).picks_file.exists()
 
 
 def test_review_shows_claudes_verdict_for_the_run_on_show(server):
-    from fraug.prescreen import record as record_verdict
+    from fraug.teach.prescreen import record as record_verdict
 
     client, app, _ = server
     item = add_nft(client, id=FP_23).json()["id"]
     fraugify(client, item)
-    record_verdict(app.library, item, run=1, try_number=1, verdict="redo", reasons=["eyes"])
+    record_verdict(app.library, item, run=1, try_number=1, verdict="redo", reasons=["rust"])
     [shown] = client.get("/api/review?status=pending").json()["items"]
-    assert shown["prescreen"]["verdict"] == "redo" and shown["prescreen"]["reasons"] == ["eyes"]
+    assert shown["prescreen"]["verdict"] == "redo" and shown["prescreen"]["reasons"] == ["rust"]
     fraugify(client, item)  # a new run: the old verdict no longer applies
     [shown] = client.get("/api/review?status=pending").json()["items"]
     assert shown["prescreen"] is None
-
-
-def _guide(app, traits):
-    app.guide_file.parent.mkdir(parents=True, exist_ok=True)
-    app.guide_file.write_text(
-        json.dumps(
-            {
-                "general": {"Head": "faces"},
-                "traits": {
-                    t: {"good": "g", "bad": "b", "refs": [], "by": "claude"} for t in traits
-                },
-            }
-        )
-    )
-
-
-def test_trait_picker_offers_approved_skins_and_saves_the_owners_pick(server):
-    client, app, _ = server
-    _guide(app, ["Open Eyes", "Snorkel"])
-    item = add_nft(client, id=FP_23).json()["id"]  # traits: Rat, Purple Background, Open Eyes
-    fraugify(client, item)
-    other = add_nft(client, id=FP_26).json()["id"]
-    fraugify(client, other)  # not approved: never offered
-    client.post(f"/api/memes/{item}/approve", json={"run": 1, "try": 1}, headers=HEADERS)
-    assert client.get("/traits").status_code == 200
-    traits = {t["name"]: t for t in client.get("/api/traits").json()["traits"]}
-    assert [c["item"] for c in traits["Open Eyes"]["candidates"]] == [item]
-    assert traits["Snorkel"]["candidates"] == []
-    pick = {"trait": "Open Eyes", "item": item}
-    assert client.post("/api/traits/pick", json=pick, headers=HEADERS).json()["refs"] == [item]
-    saved = json.loads(app.guide_file.read_text())["traits"]["Open Eyes"]
-    assert saved["refs"] == [item] and saved["by"] == "owner"
-    again = client.post("/api/traits/pick", json=pick, headers=HEADERS)  # a second click unpicks
-    assert again.json()["refs"] == []
-    client.post("/api/traits/pick", json=pick, headers=HEADERS)
-    bad = {"trait": "Open Eyes", "item": other}
-    assert client.post("/api/traits/pick", json=bad, headers=HEADERS).status_code == 400
-    assert client.post("/api/traits/pick", json=pick).status_code == 403  # pages elsewhere can't
-    cleared = client.post(
-        "/api/traits/pick", json={"trait": "Open Eyes", "item": None}, headers=HEADERS
-    )
-    assert cleared.json()["refs"] == []
 
 
 def test_skin_prompt_can_be_read_edited_and_sent(server):
     client, app, model = server
     item = add_nft(client, id=FP_23).json()["id"]
     shown = client.get(f"/api/memes/{item}/prompt").json()
-    assert "fraug" in shown["current"] and shown["last"] is None  # no run yet
+    assert "robo" in shown["current"] and shown["last"] is None  # no run yet
     fraugify(client, item)
     assert client.get(f"/api/memes/{item}/prompt").json()["last"] == shown["current"]
-    edited = shown["current"] + " Give fraug a tiny party hat."
+    edited = shown["current"] + " Give robo a tiny party hat."
     body = {"prompt": edited, "note": "party"}
     assert client.post(f"/api/memes/{item}/runs", json=body, headers=HEADERS).status_code == 200
     assert model.prompts[-1] == edited
@@ -691,3 +659,147 @@ def test_skin_prompt_can_be_read_edited_and_sent(server):
     assert (run / "note.txt").read_text() == "[edited prompt] party"
     refine = {"prompt": edited, "refine": {"run": 1, "try": 1}}
     assert client.post(f"/api/memes/{item}/runs", json=refine, headers=HEADERS).status_code == 400
+
+
+def test_the_page_gets_every_character_word_and_its_colour_in_order(server):
+    from fraug.character import load_default
+
+    client, _, _ = server
+    robot = load_default()
+    words = client.get("/api/state").json()["character"]
+    assert client.get("/api/character").json() == words
+    assert [(r["key"], r["label"]) for r in words["reasons"]] == [
+        (k, r.label) for k, r in robot.reasons.items()
+    ]  # the chips, in rules.toml's order
+    assert words["quick_notes"] == [{"label": q.label, "text": q.text} for q in robot.quick_notes]
+    assert (words["plain"], words["accent"], words["note_example"]) == (
+        "original tin robo",
+        "#4a6fa5",
+        robot.note_example,
+    )
+
+
+def test_background_redos_use_a_rule_changed_since_the_page_started(tmp_path, tmp_character):
+    import time
+    from dataclasses import replace
+
+    from fraug.character import save_collection
+
+    root, load = tmp_character
+    robot, model = load(root), FakeModel()
+    app = App(
+        library_root=tmp_path / "library",
+        ledger=tmp_path / "data" / "ledger.jsonl",
+        config=Config("fake/model", 0.07, 3, 20.0, list(robot.references)),
+        call_model=model,
+        character=robot,
+    )
+    item = app.add_skin_image(png_bytes(), "toy.png")["id"]
+    app.fraugify(item, "")
+    save_collection(root, replace(robot.collection, figure="a tin toy"))
+    (root / "rules.toml").write_text(
+        (root / "rules.toml").read_text().replace("Robot first:", "Robot always first:")
+    )
+    app.bulk_review([], [item])
+    for _ in range(100):
+        if not app.redoing:
+            break
+        time.sleep(0.05)
+    assert model.calls == 2 and "Robot always first:" in model.prompts[-1]
+
+
+# === the gallery already has one ===
+
+
+def shared_elsewhere(app, tmp_path, fp=FP_23):
+    picture = tmp_path / "theirs.png"
+    picture.write_bytes(png_bytes(color=(9, 9, 200)))
+    first(app).publish(fp, picture, Pick("2026-01-01-elsewhere", 1, 1))
+    return first(app).picture(fp).read_bytes()
+
+
+def test_approving_over_a_skin_made_elsewhere_changes_nothing(server, tmp_path):
+    client, app, _ = server
+    theirs = shared_elsewhere(app, tmp_path)
+    item = add_nft(client, id=FP_23).json()["id"]
+    fraugify(client, item)
+    refused = client.post(f"/api/memes/{item}/approve", json={"run": 1, "try": 1}, headers=HEADERS)
+    assert refused.status_code == 409 and "made elsewhere" in refused.json()["error"]
+    assert "approved" not in app.library.meta(item)
+    assert not pngs(app).exists() and first(app).picture(FP_23).read_bytes() == theirs
+    assert client.get(refused.json()["shared"]).content == theirs  # shown beside your try
+    for sneaky in ("yes", 1, None):
+        body = {"run": 1, "try": 1, "replace": sneaky}
+        again = client.post(f"/api/memes/{item}/approve", json=body, headers=HEADERS)
+        assert again.status_code == 409
+    body = {"run": 1, "try": 1, "replace": True}
+    done = client.post(f"/api/memes/{item}/approve", json=body, headers=HEADERS)
+    assert done.status_code == 200, done.text
+    assert first(app).pick(FP_23) == Pick(item, 1, 1)
+    assert first(app).picture(FP_23).read_bytes() != theirs
+
+
+def test_bulk_approve_skips_skins_made_elsewhere_and_says_so(server, tmp_path):
+    client, app, _ = server
+    theirs = shared_elsewhere(app, tmp_path)
+    items = [add_nft(client, id=fp).json()["id"] for fp in (FP_23, FP_26)]
+    for item in items:
+        fraugify(client, item)
+    done = client.post("/api/review/bulk", json={"approve": items}, headers=HEADERS).json()
+    assert done == {"approved": 1, "queued": 0, "aside": 0, "already_shared": 1}
+    waiting = client.get("/api/review?status=pending").json()["items"]
+    assert [i["id"] for i in waiting] == [items[0]]
+    assert first(app).picture(FP_23).read_bytes() == theirs
+
+
+# === the shared gallery on the page ===
+
+
+def test_the_approved_view_shows_the_whole_shared_gallery(server, tmp_path):
+    client, app, _ = server
+    assert client.get("/api/gallery").json() == {"count": 0, "items": []}
+    shared_elsewhere(app, tmp_path, FP_26)
+    [theirs] = client.get("/api/gallery").json()["items"]  # with an empty library
+    assert theirs["fingerprint"] == FP_26 and theirs["id"] is None and not theirs["local"]
+    assert client.get(theirs["thumb"]).headers["content-type"] == "image/webp"
+    mine = add_nft(client, id=FP_23).json()["id"]
+    fraugify(client, mine)
+    app.approve(mine, 1, 1)
+    toy = client.post("/api/skins", content=png_bytes(), headers={**HEADERS, "X-Filename": "t.png"})
+    fraugify(client, toy.json()["id"])
+    app.approve(toy.json()["id"], 1, 1)
+    found = client.get("/api/gallery").json()
+    assert found["count"] == 3 and found["items"][2]["fingerprint"] == FP_26  # yours first
+    assert [t["local"] for t in found["items"] if t["id"] == toy.json()["id"]] == [True]
+    paged = [client.get(f"/api/gallery?offset={n}&limit=1").json()["items"][0] for n in range(3)]
+    assert paged == found["items"]
+    assert client.get(f"/api/gallery?q={FP_26[-6:]}").json()["items"] == [theirs]
+
+
+def test_a_skin_replaced_by_someone_else_shows_as_theirs(server, tmp_path):
+    client, app, _ = server
+    item = add_nft(client, id=FP_23).json()["id"]
+    fraugify(client, item)
+    app.approve(item, 1, 1)
+    picture = tmp_path / "refs" / "fraug.png"
+    first(app).publish(FP_23, picture, Pick("2027-01-01-x", 1, 1), replace=True)  # a git pull
+    [tile] = client.get("/api/gallery").json()["items"]
+    assert tile["full"].startswith("/gallery/")
+
+
+def test_another_collections_gallery_never_shows(server, tmp_path):
+    client, app, _ = server
+    other = Gallery.at("cdcdcdcd", app.root)
+    other.publish(FP_26, tmp_path / "refs" / "fraug.png", Pick("x", 1, 1))
+    assert client.get("/api/gallery").json()["count"] == 0
+
+
+def test_an_nft_with_a_shared_skin_says_so_before_paying(server, tmp_path):
+    client, app, model = server
+    shared_elsewhere(app, tmp_path)
+    for fp in (FP_23, FP_26):
+        add_nft(client, id=fp)
+    client.post("/api/skins", content=png_bytes(), headers={**HEADERS, "X-Filename": "t.png"})
+    shared = {m["fingerprint"]: m["shared"] for m in client.get("/api/state").json()["memes"]}
+    assert shared == {FP_23: f"/gallery/{FIRST_POLICY[:8]}/{FP_23}.webp", FP_26: None, None: None}
+    assert model.calls == 0

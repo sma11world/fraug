@@ -21,16 +21,12 @@ jobs:
       - run: python -m venv .venv && .venv/bin/pip install -q -e '.[dev]'
       - run: make lint
       - run: make test
-      - name: Gallery files are real collection fingerprints, 1024 WebP, with a picks entry
+      - name: A new character's project passes its own checks
+        run: make test-kit
+      - name: Every gallery file is a real SKIN with a picks entry
         run: make check-gallery
-      - name: No SKIN is deleted, replacements are flagged
+      - name: No SKIN is lost, replacements are flagged
         if: github.event_name == 'pull_request'
-        run: |
-          base="origin/${{ github.base_ref }}"
-          deleted=$(git diff --name-only --diff-filter=D "$base"...HEAD -- gallery/)
-          changed=$(git diff --name-only --diff-filter=M "$base"...HEAD -- gallery/)
-          for f in $changed; do echo "::warning file=$f::replaces an existing SKIN; say why in the PR"; done
-          if [ -n "$deleted" ]; then
-            for f in $deleted; do echo "::error file=$f::deletes a SKIN from the gallery"; done
-            exit 1
-          fi
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: .venv/bin/fraug check-gallery --against "$BASE"

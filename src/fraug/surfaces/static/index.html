@@ -1,0 +1,1239 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Meme machine</title>
+<style>
+  :root {
+    --bg: #eef0e8; --panel: #fbfbf7; --ink: #1d2419; --muted: #66705f; --line: #d5d9cc;
+    --accent: #5b6472; --accent-dark: color-mix(in srgb, var(--accent) 70%, black); --warn: #a3401f; --pick: #e0b400;
+  }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { overflow-x: hidden; margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+  header { display: flex; align-items: center; gap: 16px; flex-wrap: wrap;
+           padding: 14px 24px; border-bottom: 1px solid var(--line); background: var(--panel); }
+  h1 { font-size: 20px; margin: 0; letter-spacing: -0.01em; }
+  h1 span { color: var(--accent); }
+  .spend { margin-left: auto; display: flex; align-items: center; gap: 10px; color: var(--muted); flex-wrap: wrap; }
+  .meter { flex: none; }
+  .balance { font-size: 14px; color: var(--ink); text-decoration: none; border-bottom: 1px dashed var(--muted); }
+  .balance.low { color: var(--warn); font-weight: 700; border-bottom-color: var(--warn); }
+  .meter { width: 140px; height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; }
+  .meter i { display: block; height: 100%; background: var(--accent); }
+  .meter.high i { background: var(--warn); }
+  main { max-width: 1280px; margin: 0 auto; padding: 24px; }
+  @media (max-width: 600px) { main, header { padding-left: 16px; padding-right: 16px; } }
+  .drop { display: block; border: 2px dashed var(--line); border-radius: 14px; background: var(--panel);
+          padding: 28px; text-align: center; color: var(--muted); cursor: pointer; }
+  .drop.over { border-color: var(--accent); color: var(--accent-dark); background: color-mix(in srgb, var(--accent) 7%, white); }
+  .drop strong { color: var(--ink); }
+  .modes { display: inline-flex; border: 1px solid var(--line); border-radius: 10px; overflow: hidden; margin-bottom: 14px; }
+  .teach { margin-left: 12px; color: var(--accent-dark); }
+  .modes button { border: 0; border-radius: 0; padding: 8px 18px; background: var(--panel); }
+  .modes button[aria-pressed="true"] { background: var(--accent); color: #fff; font-weight: 600; }
+  .nft-in { display: none; background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 18px; }
+  .nft-in.on { display: block; }
+  .nft-in form { display: flex; gap: 8px; flex-wrap: wrap; }
+  .nft-in input { flex: 1 1 320px; min-width: 0; padding: 9px 11px; border: 1px solid var(--line); border-radius: 8px;
+                     font: 13px/1.4 ui-monospace, "SF Mono", Menlo, monospace; background: #fff; }
+  .nft-in .hint { margin: 8px 0 0; font-size: 13px; color: var(--muted); }
+  .nft-in .own { margin-top: 10px; font-size: 13px; }
+  .drop.off { display: none; }
+  .fraug-pick { display: flex; align-items: center; gap: 12px; margin-bottom: 12px; color: var(--muted); }
+  .fraug-pick.off { display: none; }
+  .fraug-pick img { width: 52px; height: 52px; border-radius: 10px; object-fit: cover; border: 2px solid var(--pick); }
+  .fraug-pick strong { color: var(--ink); }
+  .linkish { border: 0; background: none; padding: 0; color: var(--accent-dark); text-decoration: underline; cursor: pointer; font-size: 13px; }
+  .try .acts { display: flex; gap: 10px; align-items: baseline; white-space: nowrap; }
+  .try button.linkish { display: inline; width: auto; border: 0; border-radius: 0; background: none; padding: 0; }
+  .try.mine button:first-child { box-shadow: 0 0 0 3px var(--pick); }
+  .used { display: inline-flex; align-items: center; gap: 6px; margin-left: 10px; text-transform: none; letter-spacing: 0; }
+  .used img { width: 22px; height: 22px; border-radius: 5px; object-fit: cover; vertical-align: middle; }
+  .ids { margin: 8px 0 0; font: 11px/1.5 ui-monospace, "SF Mono", Menlo, monospace; color: var(--muted);
+         overflow-wrap: anywhere; }
+  .ids b { color: var(--ink); font-weight: 600; }
+  .mono { font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+  .work { display: none; margin-top: 24px; }
+  .review { display: none; }
+  .review.on { display: block; }
+  body.reviewing .drop, body.reviewing .nft-in, body.reviewing .fraug-pick,
+  body.reviewing .work, body.reviewing .history { display: none !important; }
+  .review-head { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 14px; }
+  .review-head .count { font-size: 15px; }
+  .review-head .count b { color: var(--accent-dark); }
+  .seg { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .seg button { border: 0; border-radius: 0; padding: 6px 12px; background: var(--panel); }
+  .seg button[aria-pressed="true"] { background: var(--ink); color: #fff; }
+  .keys { color: var(--muted); font-size: 13px; margin-left: auto; }
+  .rrow { display: grid; grid-template-columns: 150px 1fr auto; gap: 14px; align-items: start;
+          background: var(--panel); border: 1px solid var(--line); border-radius: 12px; padding: 12px; margin-bottom: 12px; }
+  .rrow:first-child { outline: 3px solid var(--accent); }
+  .rrow .nft img { width: 150px; border-radius: 8px; display: block; }
+  .rrow .nft .mono { font-size: 11px; color: var(--muted); margin-top: 6px; overflow-wrap: anywhere; }
+  .rtries { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 10px; }
+  .tile { position: relative; }
+  .rtries button.pick { width: 100%; padding: 0; border: 3px solid transparent; border-radius: 10px; overflow: hidden; background: none; position: relative; display: block; }
+  .rtries button.pick img { width: 100%; display: block; }
+  .rtries button.pick:hover { border-color: var(--accent); }
+  .rtries button.pick.chosen { border-color: var(--pick); }
+  .pen { position: absolute; right: 8px; top: 8px; width: 30px; height: 30px; padding: 0; border-radius: 8px;
+         background: rgba(255,255,255,.9); font-size: 15px; line-height: 1; }
+  .tile.refining button.pick { border-color: #3a7bd5; }
+  .tile.refining .pen { background: #3a7bd5; color: #fff; }
+  .earlier { margin-top: 8px; }
+  .earlier summary { cursor: pointer; font-size: 13px; color: var(--accent-dark); }
+  .erun { margin-top: 8px; }
+  .elabel { font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+  .rtries.small { grid-template-columns: repeat(3, minmax(0, 150px)); gap: 8px; }
+  #rv-search { flex: 0 1 260px; min-width: 160px; padding: 7px 10px; border: 1px solid var(--line); border-radius: 8px;
+               font: 13px ui-monospace, "SF Mono", Menlo, monospace; background: #fff; }
+  .viewsw { display: inline-flex; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; }
+  .viewsw button { border: 0; border-radius: 0; padding: 6px 12px; background: var(--panel); }
+  .viewsw button[aria-pressed="true"] { background: var(--accent); color: #fff; }
+  .rgrid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
+  @media (max-width: 800px) { .rgrid { grid-template-columns: 1fr; } }
+  .card { position: relative; display: grid; grid-template-columns: 1fr 2.2fr; gap: 8px; align-items: center;
+          padding: 8px; border: 3px solid transparent; border-radius: 14px; background: var(--panel); cursor: pointer; }
+  .card img { width: 100%; display: block; border-radius: 8px; }
+  .card .nftcol .mono { font-size: 10px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+  .card:hover { border-color: var(--accent); }
+  .card.rejected { border-color: var(--warn); }
+  .card.rejected .skin { opacity: .35; filter: grayscale(.8); }
+  .card .x { display: none; position: absolute; right: 18px; top: 14px; background: var(--warn); color: #fff;
+             font-weight: 700; border-radius: 8px; padding: 3px 9px; }
+  .card.rejected .x { display: block; }
+  .card .why { display: none; position: absolute; left: 10px; right: 10px; bottom: 10px; flex-wrap: wrap; gap: 5px; }
+  .card.rejected .why { display: flex; }
+  .card .why button { font-size: 12px; padding: 3px 8px; border-radius: 999px; background: rgba(255,255,255,.92); }
+  .card .why button.on { background: var(--warn); color: #fff; border-color: var(--warn); }
+  .card .asidebtn { position: absolute; left: 14px; top: 14px; font-size: 12px; padding: 3px 9px; border-radius: 8px;
+                    background: rgba(255,255,255,.9); }
+  .card.aside { border-color: #d4a017; }
+  .card.aside .skin { opacity: .45; }
+  .card.aside .asidebtn { background: #d4a017; color: #fff; }
+  .card .asidetag { display: none; position: absolute; right: 18px; top: 14px; background: #d4a017; color: #fff;
+                    font-weight: 700; border-radius: 8px; padding: 3px 9px; }
+  .card.aside .asidetag { display: block; }
+  .card .love { position: absolute; right: 14px; bottom: 12px; font-size: 15px; padding: 3px 11px; border-radius: 999px;
+                 background: rgba(255,255,255,.92); color: #d6336c; font-weight: 700; }
+  .card .love:hover { background: #d6336c; color: #fff; }
+  .card.loved { border-color: #d6336c; transition: opacity .25s; opacity: 0; }
+  .card.rejected .love, .card.aside .love { display: none; }
+  .card.rejected .full { left: auto; bottom: auto; right: 18px; top: 46px; }
+  .claude { font-size: 11px; color: var(--muted); margin-top: 4px; overflow-wrap: anywhere; }
+  .claude b { color: var(--accent-dark); }
+  .claude.redo b { color: var(--warn); }
+  .card .full { position: absolute; left: 14px; bottom: 12px; font-size: 11px; background: rgba(255,255,255,.85);
+                border-radius: 6px; padding: 1px 6px; color: var(--ink); text-decoration: none; }
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 8px; }
+  .gallery a { position: relative; }
+  .gallery a span { position: absolute; left: 6px; bottom: 6px; font-size: 11px; padding: 2px 6px; border-radius: 6px; background: var(--panel); color: var(--ink); }
+  .already { display: flex; gap: 12px; align-items: center; margin: 12px 0; padding: 10px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); }
+  .already a { flex: none; }
+  .already img { width: 72px; height: 72px; object-fit: cover; border-radius: 8px; display: block; }
+  .gallery a { display: block; border-radius: 10px; overflow: hidden; background: var(--panel); }
+  .gallery img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; transition: transform .12s; }
+  .gallery a:hover img { transform: scale(1.04); }
+  dialog { border: 1px solid var(--line); border-radius: 14px; padding: 20px; max-width: min(620px, 92vw); color: var(--ink); background: var(--panel); }
+  dialog::backdrop { background: rgba(0, 0, 0, .45); }
+  dialog h2 { margin: 0; font-size: 18px; }
+  dialog .pair { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  dialog figure { margin: 0; }
+  dialog img { width: 100%; aspect-ratio: 1; object-fit: cover; border-radius: 10px; display: block; }
+  dialog figcaption { font-size: 13px; color: var(--muted); padding-top: 4px; }
+  dialog .choices { display: flex; gap: 10px; justify-content: flex-end; margin-top: 14px; flex-wrap: wrap; }
+  .unlock { background: #fff6dc; border-color: #d4a017; }
+  .gridbar { position: sticky; bottom: 0; display: flex; gap: 12px; align-items: center; flex-wrap: wrap;
+             margin-top: 14px; padding: 12px 16px; background: var(--panel); border: 1px solid var(--line);
+             border-radius: 12px; box-shadow: 0 -4px 18px rgba(0,0,0,.08); }
+  .gridbar .go { padding: 10px 18px; }
+  .gridbar .hint { color: var(--muted); font-size: 13px; }
+  .rrow.locked .rnote, .rrow.locked .pen, .rrow.locked .redo, .rrow.locked .skip, .rrow.locked .restart { display: none; }
+  .lock { font-size: 13px; color: #8a6d00; font-weight: 600; }
+  .rtries.small .pen { width: 24px; height: 24px; font-size: 12px; right: 5px; top: 5px; }
+  /* Approved view: the picked try stays bright, the others fade to grey (hover to compare). */
+  .review.approved-view .rtries button.pick:not(.chosen) img { filter: grayscale(1); opacity: 0.3; transition: filter .15s, opacity .15s; }
+  .review.approved-view .rtries button.pick:not(.chosen):hover img { filter: none; opacity: 0.9; }
+  .rtries .n { position: absolute; left: 6px; top: 6px; background: rgba(0,0,0,.6); color: #fff; font-size: 12px; padding: 1px 7px; border-radius: 5px; }
+  .older { font-size: 12px; color: var(--muted); margin-top: 6px; }
+  .prompt { margin-top: 8px; font-size: 13px; }
+  .prompt summary { cursor: pointer; color: var(--muted); }
+  .prompt-in { width: 100%; box-sizing: border-box; margin-top: 6px; padding: 8px; border: 1px solid var(--line); border-radius: 8px; font: 12px/1.45 ui-monospace, monospace; background: #fff; resize: vertical; }
+  .prompt-bar { display: flex; gap: 8px; align-items: center; flex-wrap: wrap; margin-top: 6px; }
+  .prompt-src { color: var(--muted); flex: 1 1 auto; }
+  .rrow.locked .prompt-redo { display: none; }
+  .rnote { display: flex; gap: 6px; flex-wrap: wrap; margin-top: 8px; align-items: center; }
+  .rnote input { flex: 1 1 320px; min-width: 0; padding: 7px 9px; border: 1px solid var(--line); border-radius: 8px; font: inherit; font-size: 13px; background: #fff; }
+  .chip { font-size: 12px; padding: 4px 9px; border-radius: 999px; }
+  .ractions { display: grid; gap: 8px; }
+  @media (max-width: 800px) { .rrow { grid-template-columns: 1fr; } .rrow .nft img { width: 100px; } }
+  .work.on { display: block; }
+  .stage { display: grid; grid-template-columns: minmax(220px, 1fr) 3fr; gap: 20px; align-items: start; }
+  .stage > * { min-width: 0; }
+  @media (max-width: 800px) { .stage { grid-template-columns: 1fr; } }
+  .label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; color: var(--muted); margin: 0 0 6px; }
+  .original img { width: 100%; border-radius: 10px; border: 1px solid var(--line); display: block; }
+  .controls { margin-top: 12px; display: grid; gap: 8px; }
+  textarea { width: 100%; min-height: 64px; resize: vertical; padding: 8px 10px; font: inherit;
+             border: 1px solid var(--line); border-radius: 8px; background: #fff; }
+  button { font: inherit; border-radius: 8px; border: 1px solid var(--line); background: #fff;
+           padding: 8px 14px; cursor: pointer; }
+  button.go { background: var(--accent); border-color: var(--accent-dark); color: #fff; font-weight: 600; }
+  button.go:hover { background: var(--accent-dark); }
+  button:disabled { opacity: 0.55; cursor: wait; }
+  .status { min-height: 1.4em; color: var(--muted); }
+  .status.error { color: var(--warn); }
+  .runs { display: grid; gap: 22px; }
+  .tries { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(220px, 100%), 1fr)); gap: 12px; }
+  .try { margin: 0; }
+  .try button { padding: 0; width: 100%; border: 2px solid transparent; border-radius: 10px;
+                overflow: hidden; background: var(--panel); display: block; }
+  .try img { width: 100%; display: block; }
+  .try button:hover, .try button:focus-visible { border-color: var(--accent); outline: none; }
+  .try.picked button { border-color: var(--pick); }
+  .try figcaption { display: flex; justify-content: space-between; font-size: 13px;
+                    color: var(--muted); padding: 4px 2px 0; }
+  .try.picked .tag { color: #8a6d00; font-weight: 600; }
+  .try a { color: var(--accent-dark); }
+  .note { font-style: italic; color: var(--muted); margin: -2px 0 6px; }
+  .history { margin-top: 40px; }
+  .history ul { list-style: none; padding: 0; margin: 0; display: grid;
+                grid-template-columns: repeat(auto-fill, minmax(min(140px, 40%), 1fr)); gap: 12px; }
+  .history .meta { overflow-wrap: anywhere; }
+  .history button { padding: 0; width: 100%; overflow: hidden; text-align: left; }
+  .history img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; }
+  .history .meta { padding: 6px 8px; font-size: 12px; color: var(--muted); }
+  .empty { color: var(--muted); }
+</style>
+</head>
+<body>
+<header>
+  <h1><span data-word="name"></span> meme machine</h1>
+  <div class="spend" id="spend" aria-live="polite">
+    <button class="linkish balance" id="balance" title="Click to enter your current fal balance">fal balance: set it</button>
+    <span id="spend-text">…</span>
+    <div class="meter" id="meter" aria-hidden="true"><i style="width:0"></i></div>
+  </div>
+</header>
+
+<main>
+  <div class="modes" role="group" aria-label="What to fraugify">
+    <button id="mode-meme" aria-pressed="true">Meme</button>
+    <button id="mode-skin" aria-pressed="false">SKIN</button>
+    <button id="mode-review" aria-pressed="false">REVIEW</button>
+  </div>
+  <a class="teach" href="/teach" data-needs="collection">Teach a trait</a>
+
+  <div class="nft-in" id="nft-in">
+    <form id="nft-form">
+      <input id="asset" autocomplete="off" spellcheck="false" aria-label="NFT asset ID"
+             placeholder="asset1… fingerprint, or the unit hex of any Cardano NFT">
+      <button type="submit">Load</button>
+      <button type="button" id="random" data-needs="collection">Random</button>
+    </form>
+    <p class="hint">Loading pulls the NFT from the blockchain. That's free; only Fraugify costs money.
+      Any Cardano NFT works by its full unit hex (policy + name).</p>
+    <p class="own">Not on Cardano, or not an NFT?
+      <button type="button" class="linkish" id="skin-upload">Upload any character picture</button>
+      and it becomes <span data-word="one"></span> too. These stay on your machine<span data-needs="collection">, never in the shared gallery</span>.
+      <input type="file" id="skin-file" accept="image/png,image/jpeg,image/webp" hidden></p>
+  </div>
+
+  <div class="fraug-pick" id="fraug-pick">
+    <img id="fraug-thumb" alt="" hidden>
+    <span id="fraug-text"></span>
+    <button class="linkish" id="fraug-reset" hidden>use the original instead</button>
+  </div>
+
+  <label class="drop" id="drop" tabindex="0">
+    <strong>Drop a meme here</strong> or click to choose one (PNG, JPEG or WebP).
+    You can also paste an image.
+    <input type="file" id="file" accept="image/png,image/jpeg,image/webp" hidden>
+  </label>
+
+  <section class="review" id="review" aria-label="Review SKINs">
+    <div class="review-head">
+      <span class="count" id="review-counts">…</span>
+      <div class="seg" role="group" aria-label="Show">
+        <button id="rv-pending" aria-pressed="true">To review</button>
+        <button id="rv-approved" aria-pressed="false">Approved</button>
+        <button id="rv-aside" aria-pressed="false">Set aside</button>
+      </div>
+      <div class="viewsw" role="group" aria-label="Layout">
+        <button id="vw-grid" aria-pressed="true">Grid</button>
+        <button id="vw-rows" aria-pressed="false">Rows</button>
+      </div>
+      <input id="rv-search" type="search" placeholder="Search asset1… or hex" aria-label="Search assets" autocomplete="off" spellcheck="false">
+      <span class="keys" id="rows-keys" hidden>Top row: <b>1 2 3</b> approve · <b>S</b> skip · <b>R</b> redo with its note (1 try)</span>
+      <button id="rerun-aside" hidden title="A fresh try for every set-aside SKIN; each goes back to To review when done">Rerun all set aside</button>
+      <span class="keys" id="redoing"></span>
+    </div>
+    <p class="hint" id="gallery-count" aria-live="polite"></p>
+    <div id="review-grid"></div>
+    <div id="gallery-end"></div>
+    <div class="gridbar" id="gridbar" hidden>
+      <button class="go" id="grid-go">Approve all</button>
+      <span class="hint" id="grid-hint">♥ approves one right away. Click a SKIN to reject it, then tick why (optional, it fixes the redo); everything else gets approved.</span>
+    </div>
+    <div id="review-list"></div>
+    <button id="review-more" hidden>Load more</button>
+  </section>
+
+  <section class="work" id="work" aria-label="Current meme">
+    <div class="stage">
+      <div class="original">
+        <p class="label">Original</p>
+        <img id="original" alt="The original image">
+        <p class="ids" id="ids" hidden></p>
+        <div class="already" id="already" hidden>
+          <a id="already-link" target="_blank" rel="noopener"><img id="already-img" alt="The shared SKIN"></a>
+          <p><strong>Already in the gallery.</strong> You can still make another, which costs money.</p>
+        </div>
+        <div class="controls">
+          <label class="label" for="note">Note for the model (optional)</label>
+          <textarea id="note" placeholder="e.g. make them look exhausted, eyes squeezed shut"></textarea>
+          <button class="go" id="go">Fraugify</button>
+          <div class="status" id="status" role="status"></div>
+        </div>
+      </div>
+      <div>
+        <p class="label">Tries — click one to save it</p>
+        <div class="runs" id="runs"><p class="empty">No tries yet. Press Fraugify.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <section class="history" aria-label="Past memes">
+    <p class="label">Past memes</p>
+    <ul id="history"></ul>
+  </section>
+</main>
+
+<dialog id="replace" aria-labelledby="replace-title">
+  <form method="dialog">
+    <h2 id="replace-title">The gallery already has a SKIN of this NFT</h2>
+    <p>It was made elsewhere. Replacing it changes the shared picture for everyone.</p>
+    <div class="pair">
+      <figure><img id="replace-shared" alt="The shared SKIN"><figcaption>In the gallery</figcaption></figure>
+      <figure><img id="replace-mine" alt="Your try"><figcaption>Your try</figcaption></figure>
+    </div>
+    <div class="choices">
+      <button value="keep" autofocus>Keep the shared one</button>
+      <button value="replace">Replace it</button>
+    </div>
+  </form>
+</dialog>
+
+<script>
+const $ = (id) => document.getElementById(id);
+let state = null;
+
+// Everything the page says about the character comes from character/ via /api/state.
+const who = () => (state && state.character) || { name: "", plain: "", note_example: "", reasons: [], quick_notes: [] };
+const esc = (text) => String(text).replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]);
+const redoHint = () => who().note_example ? `Note for Redo, e.g. ${who().note_example}` : "Note for Redo";
+
+function showCharacter() {
+  const c = who();
+  if (c.accent) document.documentElement.style.setProperty("--accent", c.accent);
+  document.title = `${c.name} meme machine`;
+  document.querySelectorAll("[data-word]").forEach((el) => { el.textContent = c[el.dataset.word] || ""; });
+  document.querySelectorAll('[data-needs="collection"]').forEach((el) => { el.hidden = !c.collections; });
+  if (!c.collections) $("asset").placeholder = "the full unit hex of any Cardano NFT";
+}
+
+function reasonButtons() {
+  return who().reasons.map((r) => `<button data-r="${esc(r.key)}">${esc(r.label)}</button>`).join("");
+}
+
+function quickNoteChips() {
+  return who().quick_notes.map((q, i) =>
+    `<button class="chip quick" data-q="${i}" title="Fill in the “${esc(q.label)}” note">${esc(q.label)}</button>`).join("");
+}
+let current = decodeURIComponent(location.hash.slice(1)) || null; // meme id, kept in the URL
+let busy = false;
+let mode = "meme";
+
+const UI_KEY = "fraug.ui";
+function saveUi() {
+  try {
+    localStorage.setItem(UI_KEY, JSON.stringify({ mode, rvStatus, rvView, rvQuery }));
+  } catch { /* private mode: nothing to remember */ }
+}
+function loadUi() {
+  try { return JSON.parse(localStorage.getItem(UI_KEY) || "{}"); } catch { return {}; }
+}
+
+function setMode(next) {
+  mode = next;
+  $("mode-meme").setAttribute("aria-pressed", String(mode === "meme"));
+  $("mode-skin").setAttribute("aria-pressed", String(mode === "skin"));
+  $("mode-review").setAttribute("aria-pressed", String(mode === "review"));
+  document.body.classList.toggle("reviewing", mode === "review");
+  saveUi();
+  $("review").classList.toggle("on", mode === "review");
+  if (mode === "review") loadReview(true);
+  $("drop").classList.toggle("off", mode !== "meme");
+  $("fraug-pick").classList.toggle("off", mode !== "meme");
+  $("nft-in").classList.toggle("on", mode === "skin");
+}
+
+async function api(path, options = {}) {
+  const response = await fetch(path, {
+    ...options,
+    headers: { "X-Fraug": "1", ...(options.headers || {}) },
+  });
+  const body = await response.json().catch(() => ({}));
+  if (!response.ok) throw Object.assign(new Error(body.error || `Request failed (${response.status})`), { shared: body.shared });
+  return body;
+}
+
+// Approving publishes. If the gallery's SKIN of this NFT was made elsewhere, show both and ask.
+// Returns false if the person kept the shared one.
+async function approveTry(id, run, n, picture) {
+  const send = (replace) => api(`/api/memes/${encodeURIComponent(id)}/approve`, {
+    method: "POST", headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(replace ? { run, try: n, replace } : { run, try: n }),
+  });
+  try { await send(false); return true; } catch (error) {
+    if (error.shared === undefined) throw error;
+    const box = $("replace");
+    $("replace-shared").src = error.shared || "";
+    $("replace-mine").src = picture;
+    box.returnValue = "";
+    box.showModal();
+    await new Promise((done) => box.addEventListener("close", done, { once: true }));
+    if (box.returnValue !== "replace") return false;
+    await send(true);
+    return true;
+  }
+}
+
+function money(n) { return `$${n.toFixed(2)}`; }
+
+function setStatus(text, isError = false) {
+  $("status").textContent = text;
+  $("status").classList.toggle("error", isError);
+}
+
+async function refresh() {
+  state = await api("/api/state");
+  const s = state.spend;
+  $("spend-text").textContent =
+    `spent ${money(s.spent_usd)} of ${money(s.cap_usd)} this month · ${money(state.run_cost_usd)} per run`;
+  const share = Math.min(1, s.spent_usd / s.cap_usd);
+  $("meter").firstElementChild.style.width = `${share * 100}%`;
+  $("meter").classList.toggle("high", share > 0.8);
+  $("go").title = `About ${money(state.run_cost_usd)} for ${state.tries_per_run} tries`;
+  const bal = state.balance;
+  $("balance").textContent = bal ? `fal balance ≈ ${money(bal.usd)}` : "fal balance: set it";
+  $("balance").classList.toggle("low", Boolean(bal && bal.usd < 5));
+  $("balance").title = bal
+    ? `You entered ${money(bal.entered_usd)} at ${bal.as_of.replace("T", " ")}; minus spending logged since. Click to update.`
+    : "Click to enter your current fal balance";
+  showCharacter();
+  renderFraugPick();
+  renderHistory();
+  if (current) renderMeme();
+}
+
+function renderFraugPick() {
+  const chosen = state.fraug;
+  $("fraug-thumb").hidden = !chosen;
+  if (chosen) $("fraug-thumb").src = chosen.url;
+  $("fraug-reset").hidden = !chosen;
+  $("fraug-text").innerHTML = chosen
+    ? `Everyone in your memes becomes <strong>your ${esc(who().name)}</strong>.`
+    : `Memes use the <strong>${esc(who().plain)}</strong>. Pick any try's “use as my ${esc(who().name)}” to change that.`;
+}
+
+async function chooseFraug(body) {
+  try {
+    await api("/api/fraug", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    setStatus(body.reset ? `Memes use the ${who().plain} again.` : `That's your ${who().name} now. Memes will use it.`);
+    await refresh();
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+}
+
+function memeById(id) { return state.memes.find((m) => m.id === id); }
+
+function renderMeme() {
+  const meme = memeById(current);
+  if (!meme) return;
+  history.replaceState(null, "", `#${encodeURIComponent(current)}`);
+  $("work").classList.add("on");
+  $("original").src = meme.input;
+  if (meme.kind !== mode) setMode(meme.kind);
+  const ids = $("ids");
+  ids.hidden = meme.kind !== "skin";
+  if (meme.kind === "skin" && !meme.fingerprint) {
+    ids.textContent = `Your own picture: approved SKINs go to collection/mine/${who().collections ? ", not the shared gallery" : ""}.`;
+  } else if (meme.kind === "skin") {
+    ids.innerHTML = "<b>fingerprint</b> <span></span><br><b>unit</b> <span></span>";
+    ids.querySelectorAll("span")[0].textContent = meme.fingerprint;
+    ids.querySelectorAll("span")[1].textContent = meme.unit;
+  }
+  $("already").hidden = !meme.shared;
+  if (meme.shared) { $("already-link").href = meme.shared; $("already-img").src = meme.shared; }
+  $("go").textContent = meme.runs.length ? "Run again" : "Fraugify";
+  const picked = new Set(meme.picked.map((u) => u.split("/").pop()));
+  const runs = $("runs");
+  runs.innerHTML = "";
+  if (!meme.runs.length) {
+    runs.innerHTML = '<p class="empty">No tries yet. Press Fraugify.</p>';
+    return;
+  }
+  for (const run of meme.runs) {
+    const block = document.createElement("div");
+    const head = document.createElement("p");
+    head.className = "label";
+    head.textContent = `Run ${run.run}`;
+    if (run.fraug) {
+      const used = document.createElement("span");
+      used.className = "used";
+      used.innerHTML = `· with <img alt="your ${esc(who().name)}" src="${run.fraug}">`;
+      head.append(used);
+    }
+    block.append(head);
+    if (run.note) {
+      const note = document.createElement("p");
+      note.className = "note";
+      note.textContent = `“${run.note}”`;
+      block.append(note);
+    }
+    const grid = document.createElement("div");
+    grid.className = "tries";
+    run.tries.forEach((url, i) => {
+      const n = i + 1;
+      const name = `${meme.id}-${String(run.run).padStart(3, "0")}-${n}.png`;
+      const figure = document.createElement("figure");
+      const mine = state.fraug && state.fraug.url === url;
+      figure.className = "try" + (picked.has(name) ? " picked" : "") + (mine ? " mine" : "");
+      figure.innerHTML =
+        `<button aria-label="Save try ${n} of run ${run.run}"><img alt="" src="${url}"></button>` +
+        `<figcaption><span class="tag">${picked.has(name) ? "try " + n + " · saved" : "try " + n}</span>` +
+        `<span class="acts">` +
+        (mine ? `<span>★ my ${esc(who().name)}</span>` : `<button class="linkish choose">use as my ${esc(who().name)}</button>`) +
+        `<a href="${url}" target="_blank" rel="noopener">full size</a></span></figcaption>`;
+      figure.querySelector("button").onclick = () => pick(run.run, n);
+      const chooseButton = figure.querySelector(".choose");
+      if (chooseButton) chooseButton.onclick = () => chooseFraug({ url });
+      grid.append(figure);
+    });
+    block.append(grid);
+    runs.append(block);
+  }
+}
+
+function renderHistory() {
+  const list = $("history");
+  list.innerHTML = "";
+  if (!state.memes.length) {
+    list.innerHTML = '<li class="empty">Nothing yet.</li>';
+    return;
+  }
+  for (const meme of state.memes) {
+    const latest = meme.runs[0];
+    const thumb = meme.picked.at(-1) || (latest && latest.tries[0]) || meme.input;
+    const li = document.createElement("li");
+    const button = document.createElement("button");
+    button.innerHTML = `<img alt="" src="${thumb}"><div class="meta"></div>`;
+    const label = meme.kind === "skin" && meme.fingerprint
+      ? `${meme.fingerprint.slice(0, 10)}…${meme.fingerprint.slice(-4)}`
+      : meme.id.slice(11);
+    const meta = button.querySelector(".meta");
+    meta.textContent = `${label} · ${meme.runs.length} run${meme.runs.length === 1 ? "" : "s"}`;
+    if (meme.kind === "skin") meta.classList.add("mono");
+    button.onclick = () => { current = meme.id; setStatus(""); renderMeme(); window.scrollTo({ top: 0, behavior: "smooth" }); };
+    li.append(button);
+    list.append(li);
+  }
+}
+
+async function upload(file) {
+  if (busy) return;
+  if (!file || !file.type.startsWith("image/")) {
+    setStatus("That isn't an image.", true);
+    $("work").classList.add("on");
+    return;
+  }
+  try {
+    const { id } = await api("/api/memes", {
+      method: "POST",
+      headers: { "X-Filename": encodeURIComponent(file.name || "pasted.png") },
+      body: file,
+    });
+    current = id;
+    $("note").value = "";
+    setStatus("Ready. Press Fraugify.");
+    await refresh();
+  } catch (error) {
+    $("work").classList.add("on");
+    setStatus(error.message, true);
+  }
+}
+
+async function fraugify() {
+  if (!current || busy) return;
+  busy = true;
+  $("go").disabled = true;
+  const started = Date.now();
+  const tick = setInterval(() => {
+    setStatus(`Making ${state.tries_per_run} tries… ${Math.round((Date.now() - started) / 1000)}s (usually 20–40s)`);
+  }, 500);
+  try {
+    const result = await api(`/api/memes/${encodeURIComponent(current)}/runs`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ note: $("note").value }),
+    });
+    clearInterval(tick);
+    setStatus(`Done: ${result.tries.length} tries for ${money(result.cost_usd)}. Click one to save it.`);
+  } catch (error) {
+    clearInterval(tick);
+    setStatus(error.message, true);
+  } finally {
+    busy = false;
+    $("go").disabled = false;
+    await refresh();
+  }
+}
+
+async function pick(run, n) {
+  try {
+    const { url, filename } = await api(`/api/memes/${encodeURIComponent(current)}/pick`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ run, try: n }),
+    });
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = filename;
+    document.body.append(a);
+    a.click();
+    a.remove();
+    setStatus(`Saved ${filename} (also in its picked/ folder).`);
+    await refresh();
+  } catch (error) {
+    setStatus(error.message, true);
+  }
+}
+
+const drop = $("drop");
+drop.addEventListener("dragover", (e) => { e.preventDefault(); drop.classList.add("over"); });
+drop.addEventListener("dragleave", () => drop.classList.remove("over"));
+drop.addEventListener("drop", (e) => {
+  e.preventDefault();
+  drop.classList.remove("over");
+  upload(e.dataTransfer.files[0]);
+});
+drop.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); $("file").click(); } });
+$("file").addEventListener("change", (e) => { upload(e.target.files[0]); e.target.value = ""; });
+document.addEventListener("paste", (e) => {
+  const item = [...(e.clipboardData?.items || [])].find((i) => i.type.startsWith("image/"));
+  if (item) upload(item.getAsFile());
+});
+$("go").addEventListener("click", fraugify);
+$("balance").addEventListener("click", async () => {
+  const value = prompt("Current fal balance in dollars (from your fal dashboard):", state?.balance ? state.balance.usd : "");
+  if (value === null) return;
+  try {
+    await api("/api/balance", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ usd: Number(value) }) });
+    await refresh();
+  } catch (error) { alert(error.message); }
+});
+$("fraug-reset").addEventListener("click", () => chooseFraug({ reset: true }));
+$("mode-meme").addEventListener("click", () => setMode("meme"));
+$("mode-review").addEventListener("click", () => setMode("review"));
+
+// --- review ---------------------------------------------------------------------------------
+let rvStatus = "pending";
+let rvOffset = 0;
+let rvBusy = false;
+const PAGE = 20;
+
+let rvView = "grid";
+let rvQuery = "";
+const qs = () => (rvQuery ? `&q=${encodeURIComponent(rvQuery)}` : "");
+const GRID_PAGE = 50;
+
+function setView(view) {
+  rvView = view;
+  saveUi();
+  $("vw-grid").setAttribute("aria-pressed", String(view === "grid"));
+  $("vw-rows").setAttribute("aria-pressed", String(view === "rows"));
+  $("rows-keys").hidden = view !== "rows";
+  loadReview(true);
+}
+
+// The whole shared gallery, a page at a time as you scroll.
+const GALLERY_PAGE = 60;
+let galleryTurn = 0; // a newer search or tab makes older answers stale
+let galleryMore = null; // loads the next page; null when there is none
+
+async function loadGallery() {
+  const turn = ++galleryTurn;
+  const grid = $("review-grid");
+  let offset = 0;
+  galleryMore = null;
+  $("gridbar").hidden = true;
+  const next = async () => {
+    galleryMore = null;
+    const data = await api(`/api/gallery?offset=${offset}&limit=${GALLERY_PAGE}${qs()}`);
+    if (turn !== galleryTurn || rvStatus !== "approved") return;
+    if (!offset) grid.innerHTML = "";
+    grid.className = "gallery";
+    $("gallery-count").textContent = data.count ? `${data.count.toLocaleString()} ${data.count === 1 ? "SKIN" : "SKINs"}${rvQuery ? " found" : ""}` : "";
+    for (const tile of data.items) {
+      const a = document.createElement("a");
+      a.href = tile.full;
+      a.target = "_blank";
+      a.rel = "noopener";
+      a.title = tile.fingerprint || tile.id;
+      const img = document.createElement("img");
+      img.src = tile.thumb;
+      img.alt = `SKIN ${tile.fingerprint || tile.id}`;
+      img.loading = "lazy";
+      a.append(img);
+      if (tile.local) { const tag = document.createElement("span"); tag.textContent = "only on this machine"; a.append(tag); }
+      grid.append(a);
+    }
+    offset += data.items.length;
+    if (!data.count) { grid.className = ""; grid.innerHTML = `<p class="empty">${rvQuery ? "No SKIN matches." : "No SKINs in this gallery yet."}</p>`; }
+    if (data.items.length && offset < data.count) { galleryMore = next; watchGalleryEnd(); }
+  };
+  await next();
+  await refreshCountsOnly();
+}
+
+const galleryEnd = new IntersectionObserver((seen) => {
+  if (seen.some((e) => e.isIntersecting) && galleryMore) galleryMore().catch((error) => alert(error.message));
+}, { rootMargin: "800px" });
+function watchGalleryEnd() { // observing again reports at once if the end is still in view
+  galleryEnd.disconnect();
+  galleryEnd.observe($("gallery-end"));
+}
+
+async function loadGrid() {
+  if (rvStatus === "approved") return loadGallery();
+  leaveGallery();
+  const data = await api(`/api/review?status=${rvStatus}&offset=0&limit=${GRID_PAGE}${qs()}`);
+  showCounts(data);
+  const grid = $("review-grid");
+  grid.innerHTML = "";
+  grid.className = "rgrid";
+  for (const item of data.items) {
+    const run = item.runs[0];
+    const pick = item.approved && rvStatus === "approved" ? item.approved : { run: run.run, try: 1 };
+    const shown = item.runs.find((r) => r.run === pick.run) || run;
+    const card = document.createElement("div");
+    card.className = "card";
+    card.dataset.id = item.id;
+    card.innerHTML = `
+      <div class="nftcol"><img alt="NFT" src="${item.input}" loading="lazy"><div class="mono"></div><div class="claude" hidden></div></div>
+      <img class="skin" alt="SKIN" src="${shown.thumbs[pick.try - 1]}" loading="lazy">
+      <span class="x">✕ redo</span>
+      <span class="asidetag">set aside</span>
+      <div class="why" title="Why? (optional, one click each) The redo gets a targeted fix, and it teaches the rules report.">
+        ${reasonButtons()}
+      </div>
+      <button class="asidebtn" title="Park it for hand-tuning later: not approved, not redone">Set aside</button>
+      <a class="full" href="${shown.tries[pick.try - 1]}" target="_blank" rel="noopener">full size</a>
+      <button class="love" title="Love it: approve this one now">♥ Approve</button>`;
+    card.querySelector(".mono").textContent = item.fingerprint || item.id;
+    showClaude(card.querySelector(".claude"), item.prescreen);
+    card.querySelector(".full").onclick = (e) => e.stopPropagation();
+    if (rvStatus === "pending") {
+      card.onclick = () => { card.classList.remove("aside"); card.classList.toggle("rejected"); updateGridBar(); };
+      card.querySelectorAll(".why button").forEach((b) => {
+        b.onclick = (e) => { e.stopPropagation(); b.classList.toggle("on"); };
+      });
+      // Claude's redo is only a suggestion: the card starts marked, a click clears it.
+      const verdict = item.prescreen;
+      if (verdict && verdict.verdict === "redo" && verdict.run === run.run) {
+        card.classList.add("rejected");
+        for (const r of verdict.reasons) card.querySelector(`.why button[data-r="${r}"]`)?.classList.add("on");
+      }
+      card.querySelector(".love").onclick = (e) => {
+        e.stopPropagation();
+        loveCard(card, pick);
+      };
+      card.querySelector(".asidebtn").onclick = (e) => {
+        e.stopPropagation();
+        card.classList.remove("rejected");
+        card.classList.toggle("aside");
+        updateGridBar();
+      };
+    } else {
+      card.querySelector(".asidebtn").hidden = true;
+    }
+    grid.append(card);
+  }
+  if (!data.items.length) {
+    grid.className = "";
+    grid.innerHTML = `<p class="empty">${rvStatus === "pending" ? (data.redoing ? "Redos are running; they'll appear here." : "Nothing waiting. Run a batch, then come back.") : "Nothing approved yet."}</p>`;
+  }
+  $("gridbar").hidden = rvStatus !== "pending" || !data.items.length;
+  updateGridBar();
+}
+
+async function loveCard(card, pick) {
+  const btn = card.querySelector(".love");
+  btn.disabled = true;
+  try {
+    const picture = card.querySelector("img.skin").src;
+    if (!(await approveTry(card.dataset.id, pick.run, pick.try, picture))) { btn.disabled = false; return; }
+    card.classList.add("loved");
+    setTimeout(() => { card.remove(); updateGridBar(); }, 250);
+    await refreshCountsOnly();
+  } catch (error) { btn.disabled = false; alert(error.message); }
+}
+
+// Claude's first look (make prescreen): a suggestion shown under the NFT, never acted on alone.
+function showClaude(el, verdict) {
+  if (!verdict) return;
+  el.hidden = false;
+  el.classList.toggle("redo", verdict.verdict === "redo");
+  const what = verdict.verdict === "pass" ? "looks good" : `redo: ${verdict.reasons.join(", ")}`;
+  el.innerHTML = "Claude: <b></b> <span></span>";
+  el.querySelector("b").textContent = what;
+  el.querySelector("span").textContent = verdict.note ? `· ${verdict.note}` : "";
+}
+
+function updateGridBar() {
+  const cards = [...$("review-grid").querySelectorAll(".card")];
+  const rejected = cards.filter((c) => c.classList.contains("rejected")).length;
+  const parked = cards.filter((c) => c.classList.contains("aside")).length;
+  const approve = cards.length - rejected - parked;
+  const parts = [`Approve ${approve}`];
+  if (rejected) parts.push(`Redo ${rejected} (~$${(rejected * 0.04).toFixed(2)})`);
+  if (parked) parts.push(`Set aside ${parked}`);
+  $("grid-go").textContent = rejected || parked ? parts.join(" · ") : `Approve all ${approve}`;
+}
+
+$("grid-go").onclick = async () => {
+  const cards = [...$("review-grid").querySelectorAll(".card")];
+  const has = (c, k) => c.classList.contains(k);
+  const approve = cards.filter((c) => !has(c, "rejected") && !has(c, "aside")).map((c) => c.dataset.id);
+  const redo = cards.filter((c) => has(c, "rejected")).map((c) => c.dataset.id);
+  const aside = cards.filter((c) => has(c, "aside")).map((c) => c.dataset.id);
+  const reasons = {};
+  for (const c of cards.filter((c) => has(c, "rejected"))) {
+    const picked = [...c.querySelectorAll(".why button.on")].map((b) => b.dataset.r);
+    if (picked.length) reasons[c.dataset.id] = picked;
+  }
+  const what = [`approve and lock ${approve.length}`];
+  if (redo.length) what.push(`redo ${redo.length}`);
+  if (aside.length) what.push(`set aside ${aside.length}`);
+  if (!confirm(what.join(", ").replace(/^./, (c) => c.toUpperCase()) + "?")) return;
+  $("grid-go").disabled = true;
+  try {
+    const done = await api("/api/review/bulk", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ approve, redo, aside, reasons }) });
+    await loadGrid();
+    window.scrollTo({ top: 0 });
+    await refresh();
+    const n = done.already_shared;
+    if (n) alert(`${n} left to review: the gallery already has ${n === 1 ? "a SKIN of that NFT" : "SKINs of those NFTs"}, made elsewhere. Approve one with ♥ to compare and replace it.`);
+  } catch (error) { alert(error.message); }
+  finally { $("grid-go").disabled = false; }
+};
+$("vw-grid").onclick = () => setView("grid");
+let searchTimer = null;
+$("rv-search").addEventListener("input", () => {
+  clearTimeout(searchTimer);
+  searchTimer = setTimeout(() => {
+    rvQuery = $("rv-search").value.trim().toLowerCase();
+    saveUi();
+    loadReview(true);
+  }, 180);
+});
+$("vw-rows").onclick = () => setView("rows");
+setInterval(async () => {
+  if (mode !== "review") return;
+  try {
+    const data = await api(`/api/review?status=${rvStatus}&offset=0&limit=0`);
+    showCounts(data);
+  } catch { /* next tick */ }
+}, 8000);
+
+function showCounts(data) {
+  const c = data.counts;
+  $("rerun-aside").hidden = rvStatus !== "aside" || !c.aside;
+  $("rerun-aside").textContent = `Rerun all ${c.aside} set aside · ~$${(c.aside * (state?.skin_run_cost_usd || 0.04)).toFixed(2)}`;
+  $("review-counts").innerHTML =
+    `<b>${c.approved}</b> approved · ${c.generated - c.approved - (c.aside || 0)} to review` +
+    (c.aside ? ` · ${c.aside} set aside` : "") +
+    ` · ${c.generated} generated` + (c.total ? ` of ${c.total.toLocaleString()} NFTs` : "");
+  $("redoing").textContent = data.redoing ? `redoing ${data.redoing} in the background…` : "";
+}
+
+function setReviewTab(status) {
+  rvStatus = status;
+  saveUi();
+  for (const [id, st] of [["rv-pending", "pending"], ["rv-approved", "approved"], ["rv-aside", "aside"]]) {
+    $(id).setAttribute("aria-pressed", String(status === st));
+  }
+  if (status === "aside" && rvView === "grid") { setView("rows"); return; }
+  loadReview(true);
+}
+
+function leaveGallery() {
+  galleryTurn++;
+  galleryMore = null;
+  $("gallery-count").textContent = "";
+}
+
+async function loadReview(reset) {
+  if (rvView === "grid") {
+    $("review-list").innerHTML = "";
+    $("review-more").hidden = true;
+    $("review").classList.toggle("approved-view", rvStatus === "approved");
+    return loadGrid();
+  }
+  leaveGallery();
+  $("review-grid").innerHTML = "";
+  $("gridbar").hidden = true;
+  $("review").classList.toggle("approved-view", rvStatus === "approved");
+  if (reset) { rvOffset = 0; $("review-list").innerHTML = ""; }
+  const data = await api(`/api/review?status=${rvStatus}&offset=${rvOffset}&limit=${PAGE}${qs()}`);
+  showCounts(data);
+  for (const item of data.items) $("review-list").append(reviewRow(item));
+  rvOffset += data.items.length;
+  $("review-more").hidden = rvOffset >= data.matching;
+  if (!$("review-list").children.length) {
+    $("review-list").innerHTML = `<p class="empty">${{ pending: who().collections ? "Nothing waiting. Run a batch, then come back." : "Nothing waiting. Make a SKIN, then come back.", approved: `Nothing approved on this machine.${who().collections ? " Grid shows the shared gallery." : ""}`, aside: "Nothing set aside." }[rvStatus]}</p>`;
+  }
+}
+
+function tryTile(row, run, i, chosen) {
+  const n = i + 1;
+  const wrap = document.createElement("div");
+  wrap.className = "tile";
+  const b = document.createElement("button");
+  b.className = "pick" + (chosen && chosen.run === run.run && chosen.try === n ? " chosen" : "");
+  b.dataset.run = run.run;
+  b.dataset.try = n;
+  b.title = `Approve run ${run.run} try ${n}`;
+  b.innerHTML = `<img alt="run ${run.run} try ${n}" src="${run.thumbs[i]}" loading="lazy"><span class="n">${n}</span>`;
+  b.onclick = (e) => {
+    if (e.metaKey || e.ctrlKey || row.classList.contains("locked")) { window.open(run.tries[i], "_blank"); return; }
+    approve(row, run.run, n);
+  };
+  const pen = document.createElement("button");
+  pen.className = "pen";
+  pen.title = "Refine this try: edit it with your note instead of starting over";
+  pen.textContent = "✎";
+  pen.onclick = () => setRefine(row, run.run, n, wrap);
+  wrap.append(b, pen);
+  return wrap;
+}
+
+function reviewRow(item) {
+  const row = document.createElement("div");
+  row.className = "rrow";
+  row.dataset.id = item.id;
+  row.refine = null;
+  const [latest, ...earlier] = item.runs;
+  const chosen = item.approved;
+  row.innerHTML = `
+    <div class="nft"><img alt="" src="${item.input}"><div class="mono"></div><div class="claude" hidden></div></div>
+    <div><div class="rtries"></div><div class="older"></div>
+      <details class="earlier" hidden><summary></summary><div class="earlier-runs"></div></details>
+      <details class="prompt"><summary>Prompt</summary>
+        <textarea class="prompt-in" rows="10" aria-label="Prompt sent to the model" spellcheck="false"></textarea>
+        <div class="prompt-bar"><span class="prompt-src"></span>
+          <button class="chip prompt-reset" title="Load the prompt under today's rules">Today's rules</button>
+          <button class="prompt-redo">Redo with this prompt · <span class="sc"></span></button></div>
+      </details>
+      <div class="rnote">
+        <input class="note-in" placeholder="${esc(redoHint())}" aria-label="Note for redo">
+        ${quickNoteChips()}
+        <button class="chip lastchip" title="Reuse the note you used last time">Last note</button>
+      </div></div>
+    <div class="ractions"><span class="lock" hidden>🔒 Approved · locked</span><button class="unlock" hidden>Unlock to edit</button><button class="unpark" hidden>Back to review</button><button class="redo">Redo · <span class="sc"></span></button><button class="skip">Skip</button>
+      <button class="restart" title="Fresh run from the NFT with no note; earlier runs move to an archive">Start over · <span class="sc"></span></button></div>`;
+  row.querySelector(".mono").textContent = item.fingerprint || item.id;
+  showClaude(row.querySelector(".claude"), item.prescreen);
+  row.querySelectorAll(".sc").forEach((el) => { el.textContent = skinCost(); });
+  if (item.approved) {
+    row.classList.add("locked");
+    row.querySelector(".lock").hidden = false;
+    const unlock = row.querySelector(".unlock");
+    unlock.hidden = false;
+    unlock.onclick = async () => {
+      if (!confirm("Unlock this SKIN to edit it?\n\nIt goes back to To review until you approve a pick again. Its current collection image stays until a new pick replaces it.")) return;
+      try {
+        await api(`/api/memes/${encodeURIComponent(item.id)}/unlock`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+        const data = await api(`/api/review?status=pending&offset=0&limit=100000`);
+        const fresh = data.items.find((i) => i.id === item.id);
+        if (fresh) row.replaceWith(reviewRow(fresh)); else row.remove();
+        await refreshCountsOnly();
+      } catch (error) { alert(error.message); }
+    };
+  }
+  const grid = row.querySelector(".rtries");
+  latest.thumbs.forEach((_, i) => grid.append(tryTile(row, latest, i, chosen)));
+  if (earlier.length) {
+    const details = row.querySelector(".earlier");
+    details.hidden = false;
+    details.querySelector("summary").textContent = `Earlier runs (${earlier.length}) — every try is kept`;
+    const box = details.querySelector(".earlier-runs");
+    for (const run of earlier) {
+      const line = document.createElement("div");
+      line.className = "erun";
+      const label = document.createElement("div");
+      label.className = "elabel";
+      label.textContent = `run ${run.run}` + (run.note ? ` · “${run.note.length > 70 ? run.note.slice(0, 70) + "…" : run.note}”` : "");
+      const tiles = document.createElement("div");
+      tiles.className = "rtries small";
+      run.thumbs.forEach((_, i) => tiles.append(tryTile(row, run, i, chosen)));
+      line.append(label, tiles);
+      box.append(line);
+    }
+    if (chosen && chosen.run !== latest.run) details.open = true;
+  }
+  const bits = [`run ${latest.run}`];
+  if (latest.note) bits.push(`note: “${latest.note.length > 90 ? latest.note.slice(0, 90) + "…" : latest.note}”`);
+  bits.push("click to approve · ✎ refine · ⌘-click full size");
+  row.querySelector(".older").textContent = bits.join(" · ");
+  const noteInput = row.querySelector(".note-in");
+  noteInput.value = "";
+  noteInput.addEventListener("keydown", (e) => { if (e.key === "Enter") { e.preventDefault(); redo(row); } });
+  row.querySelectorAll(".quick").forEach((chip) => {
+    chip.onclick = () => { noteInput.value = who().quick_notes[chip.dataset.q].text; noteInput.focus(); };
+  });
+  const lastChip = row.querySelector(".lastchip");
+  lastChip.hidden = !lastNote();
+  lastChip.onclick = () => { noteInput.value = lastNote(); noteInput.focus(); };
+  row.querySelector(".redo").onclick = () => redo(row);
+  setupPrompt(row);
+  row.querySelector(".skip").onclick = () => skip(row);
+  row.querySelector(".restart").onclick = () => restart(row);
+  if (rvStatus === "aside") {
+    const unpark = row.querySelector(".unpark");
+    unpark.hidden = false;
+    unpark.onclick = async () => {
+      await api(`/api/memes/${encodeURIComponent(row.dataset.id)}/aside`, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ aside: false }) });
+      row.remove();
+      await refreshCountsOnly();
+    };
+  }
+  return row;
+}
+
+function setRefine(row, run, n, tile) {
+  const same = row.refine && row.refine.run === run && row.refine.try === n;
+  row.querySelectorAll(".tile.refining").forEach((t) => t.classList.remove("refining"));
+  const input = row.querySelector(".note-in");
+  const button = row.querySelector(".redo");
+  if (same) {
+    row.refine = null;
+    button.textContent = `Redo · ${skinCost()}`;
+    input.placeholder = redoHint();
+    return;
+  }
+  row.refine = { run, try: n };
+  tile.classList.add("refining");
+  button.textContent = `Refine ${run}·${n} · ${skinCost()}`;
+  input.value = "";
+  input.placeholder = `What to change on run ${run} try ${n}? e.g. no pink tummy`;
+  input.focus();
+}
+
+async function approve(row, run, n) {
+  if (rvBusy) return;
+  rvBusy = true;
+  try {
+    const tile = row.querySelector(`button.pick[data-run="${run}"][data-try="${n}"] img`);
+    if (!(await approveTry(row.dataset.id, run, n, tile?.src || ""))) return;
+    if (rvStatus === "pending") { row.remove(); rvOffset = Math.max(0, rvOffset - 1); }
+    else { row.querySelectorAll("button.pick").forEach((b) => b.classList.toggle("chosen", Number(b.dataset.run) === run && Number(b.dataset.try) === n)); }
+    await refreshCountsOnly();
+    if (rvStatus === "pending" && $("review-list").children.length < 5 && !$("review-more").hidden) await loadReview(false);
+  } catch (error) { alert(error.message); }
+  finally { rvBusy = false; }
+}
+
+function skip(row) { $("review-list").append(row); }
+
+function skinCost() {
+  const c = state && state.skin_run_cost_usd;
+  return c ? `${Math.round(c * 100)}¢` : "10¢";
+}
+
+function lastNote() {
+  try { return localStorage.getItem("fraug.redoNote") || ""; } catch { return ""; }
+}
+
+function rememberNote(note) {
+  try { localStorage.setItem("fraug.redoNote", note); } catch { /* private mode: fine */ }
+}
+
+function setupPrompt(row) {
+  const box = row.querySelector(".prompt");
+  const input = row.querySelector(".prompt-in");
+  const src = row.querySelector(".prompt-src");
+  let loaded = null;
+  const load = async (which) => {
+    try {
+      loaded = loaded || await api(`/api/memes/${encodeURIComponent(row.dataset.id)}/prompt`);
+      const last = which !== "current" && loaded.last;
+      input.value = last || loaded.current;
+      input.dataset.original = input.value;
+      src.textContent = last ? "what the last run sent" : "today's rules (the last run's wasn't saved)";
+      if (which === "current") src.textContent = "today's rules";
+    } catch (error) { input.value = ""; src.textContent = error.message; }
+  };
+  box.addEventListener("toggle", () => { if (box.open && !input.value) load("last"); });
+  row.querySelector(".prompt-reset").onclick = () => load("current");
+  input.addEventListener("input", () => {
+    src.textContent = input.value === input.dataset.original ? src.textContent.replace(" (edited)", "") : "edited by you";
+  });
+  row.querySelector(".prompt-redo").onclick = () => redo(row, input.value.trim());
+}
+
+async function redo(row, prompt = null) {
+  if (rvBusy) return;
+  rvBusy = true;
+  const note = row.querySelector(".note-in").value.trim();
+  const refine = prompt ? null : row.refine;
+  if (refine && !note) { rvBusy = false; alert("Type what to change on that try first."); return; }
+  if (!refine) rememberNote(note);
+  const button = row.querySelector(".redo");
+  button.disabled = true; button.textContent = "Making 3…";
+  try {
+    await api(`/api/memes/${encodeURIComponent(row.dataset.id)}/runs`, {
+      method: "POST", headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(prompt ? { prompt, note } : { note, refine }),
+    });
+    const data = await api(`/api/review?status=${rvStatus}&offset=0&limit=1000`);
+    const fresh = data.items.find((i) => i.id === row.dataset.id);
+    if (fresh) row.replaceWith(reviewRow(fresh));
+    await refresh();
+  } catch (error) { alert(error.message); button.disabled = false; button.textContent = (refine ? "Refine · " : "Redo · ") + skinCost(); }
+  finally { rvBusy = false; }
+}
+
+async function restart(row) {
+  if (rvBusy) return;
+  if (!confirm("Start over? Makes a fresh try from the NFT with no note (" + skinCost() + "). Earlier runs are kept in an archive folder but leave this row.")) return;
+  rvBusy = true;
+  const button = row.querySelector(".restart");
+  button.disabled = true; button.textContent = "Starting over…";
+  try {
+    await api(`/api/memes/${encodeURIComponent(row.dataset.id)}/restart`, { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    const data = await api(`/api/review?status=pending&offset=0&limit=1000`);
+    const fresh = data.items.find((i) => i.id === row.dataset.id);
+    if (fresh) row.replaceWith(reviewRow(fresh)); else row.remove();
+    await refresh();
+  } catch (error) { alert(error.message); button.disabled = false; button.textContent = `Start over · ${skinCost()}`; }
+  finally { rvBusy = false; }
+}
+
+async function refreshCountsOnly() {
+  showCounts(await api(`/api/review?status=${rvStatus}&offset=0&limit=0`));
+}
+
+$("rerun-aside").onclick = async () => {
+  const n = Number(($("rerun-aside").textContent.match(/\d+/) || [0])[0]);
+  if (!confirm(`Give all ${n} set-aside SKINs a fresh try? Each goes back to To review when it's done.`)) return;
+  try {
+    const { queued } = await api("/api/review/rerun-aside", { method: "POST", headers: { "Content-Type": "application/json" }, body: "{}" });
+    alert(`${queued} queued. They'll show up in To review as they finish.`);
+    await loadReview(true);
+  } catch (error) { alert(error.message); }
+};
+$("rv-pending").onclick = () => setReviewTab("pending");
+$("rv-approved").onclick = () => setReviewTab("approved");
+$("rv-aside").onclick = () => setReviewTab("aside");
+$("review-more").onclick = () => loadReview(false);
+document.addEventListener("keydown", (e) => {
+  if (mode !== "review" || e.target.closest("input, textarea")) return;
+  const row = $("review-list").querySelector(".rrow");
+  if (!row) return;
+  if (["1", "2", "3"].includes(e.key)) {
+    const buttons = row.querySelectorAll(":scope > div > .rtries button.pick");
+    const b = buttons[Number(e.key) - 1];
+    if (b) b.click();
+  } else if (e.key.toLowerCase() === "s") skip(row);
+  else if (e.key.toLowerCase() === "r") redo(row);
+});
+$("mode-skin").addEventListener("click", () => { setMode("skin"); $("asset").focus(); });
+
+async function loadNft(body) {
+  if (busy) return;
+  busy = true;
+  $("work").classList.add("on");
+  setStatus("Looking it up on the blockchain…");
+  try {
+    const { id } = await api("/api/nfts", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify(body),
+    });
+    current = id;
+    $("note").value = "";
+    setStatus("Ready. Press Fraugify.");
+    await refresh();
+  } catch (error) {
+    setStatus(error.message, true);
+  } finally {
+    busy = false;
+  }
+}
+$("nft-form").addEventListener("submit", (e) => { e.preventDefault(); loadNft({ id: $("asset").value }); });
+$("random").addEventListener("click", () => loadNft({ random: true }));
+$("skin-upload").addEventListener("click", () => $("skin-file").click());
+$("skin-file").addEventListener("change", async (e) => {
+  const file = e.target.files[0];
+  e.target.value = "";
+  if (!file || busy) return;
+  try {
+    const { id } = await api("/api/skins", {
+      method: "POST",
+      headers: { "X-Filename": encodeURIComponent(file.name || "character.png") },
+      body: file,
+    });
+    current = id;
+    $("note").value = "";
+    setStatus("Ready. Press Fraugify.");
+    await refresh();
+  } catch (error) {
+    $("work").classList.add("on");
+    setStatus(error.message, true);
+  }
+});
+
+refresh().catch((error) => { $("spend-text").textContent = error.message; });
+{
+  const saved = loadUi();
+  const hash = location.hash;
+  if (hash === "#review" || hash === "#approved" || (!current && saved.mode === "review")) {
+    current = null;
+    rvStatus = hash === "#approved" ? "approved" : saved.rvStatus || "pending";
+    rvView = saved.rvView || "grid";
+    rvQuery = saved.rvQuery || "";
+    $("rv-search").value = rvQuery;
+    for (const [id, st] of [["rv-pending", "pending"], ["rv-approved", "approved"], ["rv-aside", "aside"]]) {
+      $(id).setAttribute("aria-pressed", String(rvStatus === st));
+    }
+    $("vw-grid").setAttribute("aria-pressed", String(rvView === "grid"));
+    $("vw-rows").setAttribute("aria-pressed", String(rvView === "rows"));
+    $("rows-keys").hidden = rvView !== "rows";
+    setMode("review");
+  } else if (!current && saved.mode === "skin") {
+    setMode("skin");
+  }
+}
+</script>
+</body>
+</html>

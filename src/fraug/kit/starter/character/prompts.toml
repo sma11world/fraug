@@ -1,0 +1,16 @@
+# What the image model is told for a profile picture. The rules in rules.toml follow it.
+#
+# CHANGE THIS FIRST, after your first pictures. Say what makes <<name>> <<name>> and must never
+# change, in plain words: the shape of its head, its eyes, its mouth, what it's made of.
+#
+# {base} = "Image 1 shows", {last} = the number of the figure's image, {figure} = what it is.
+pfp = """{base} <<name>>: <<description>>. Image {last} is {figure}. Make a new square profile \
+picture of <<name>> dressed as the figure from image {last}. <<name>> is the base: keep its head, \
+face, body shape, proportions and material from image 1, and its framing and pose, filling the \
+square the same way. Take only the costume from the figure: its clothing, headwear, accessories, \
+props, its colors, and its background color, all fitted onto <<name>>. It must read instantly as \
+<<name>>, and anyone who knows the figure should recognize which one it is. Do not draw the \
+figure itself, and do not copy its composition."""
+
+# Memes and small edits have wording that works for any character. To write your own, add
+# meme, meme_chosen or refine here: docs/your-own-character.md says what each is sent.
