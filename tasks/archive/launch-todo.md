@@ -1,13 +1,13 @@
 # Tasks: V2 launch
 
-Plan: `tasks/plan.md`. Nothing here costs money.
+Plan: `launch-plan.md`. Nothing here costs money.
 
 ## Task 1: Get both repos ready (local)
 
 **Acceptance criteria:**
 - [x] Both repos commit with GitHub's private address from now on (set in these two repos only)
 - [x] `SPEC.md` describes V2 as built; `capability-map.md` says every module is implemented
-- [x] Version is 2.0.0 in `pyproject.toml`; release notes written in `tasks/release-notes.md`: what's
+- [x] Version is 2.0.0 in `pyproject.toml`; release notes written in `launch-release-notes.md`: what's
       new, what V1 users must change, how to go back
 - [x] This plan's notes hold nothing that shouldn't be public
 
@@ -83,7 +83,7 @@ From GitHub, in temporary folders, without a key:
 
 - [x] T6 all works, or it's undone or fixed, and reported
 - [x] This computer's `main` is V2, and `v2` is kept locally
-- [ ] Owner review; archive this plan
+- [x] Owner review; archive this plan
 
 **Notes:** fraug #1 and fraug-skin #1 merged 2026-12-15; CI passed on fraug's `main`. Tried from GitHub without a key:
 setup, tests, refusals, the page with every SKIN, a new project, an update, and the skill in a real Claude chat.

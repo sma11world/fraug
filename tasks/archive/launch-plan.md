@@ -1,6 +1,6 @@
 # Plan: V2 launch
 
-Status: approved 2026-12-15, with every recommendation. Every module in `spec/capability-map.md` is implemented and accepted.
+Status: launched 2026-12-15 and accepted. Every module in `spec/capability-map.md` is implemented and accepted.
 
 ## Goal
 
