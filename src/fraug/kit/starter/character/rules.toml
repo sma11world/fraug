@@ -1,0 +1,26 @@
+# Rules sent with every profile picture. Add one when the same thing keeps going wrong, in one
+# plain sentence that says what the picture shows.
+general = """One character only: <<name>>, once, and nobody else. The costume never covers or \
+changes <<name>>'s face. Background: a plain flat wall in the color of the figure's backdrop, \
+bright and evenly lit. Never black or dark, no glow, no fog, no vignette. No text, letters or \
+logos unless they are on the figure. Add nothing that isn't in image 1 or on the figure."""
+
+# Why a picture is sent back: the label on the review page's button, and the fix it adds to the
+# redo (an empty fix means the note you type).
+
+[reasons.likeness]
+label = "Not <<name>> enough"
+fix = """<<name>>'s head, face, body and material are exactly those of image 1. Only the costume \
+comes from the figure."""
+
+[reasons.background]
+label = "Background"
+fix = "A flat, bright backdrop in the figure's own color: no black, no glow, no fog, no vignette."
+
+[reasons.invented]
+label = "Made-up details"
+fix = "Only what is on <<name>> in image 1 or on the figure: no extra objects, marks or text."
+
+[reasons.other]
+label = "Other"
+fix = ""

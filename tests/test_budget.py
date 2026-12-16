@@ -2,7 +2,7 @@ from datetime import datetime
 
 import pytest
 
-from fraug.budget import Spend, check_cap, read_spend, record
+from fraug.engine.budget import Spend, check_cap, read_spend, record
 
 NOV = datetime(2026, 11, 25, 9, 0)
 DEC_1 = datetime(2026, 12, 1, 0, 0)
@@ -61,7 +61,7 @@ def test_corrupt_ledger_line_is_an_error_not_a_free_pass(tmp_path):
 
 
 def test_balance_is_the_entered_amount_minus_spend_logged_since(tmp_path):
-    from fraug.budget import estimated_balance, save_balance
+    from fraug.engine.budget import estimated_balance, save_balance
 
     ledger, balance = tmp_path / "ledger.jsonl", tmp_path / "balance.json"
     assert estimated_balance(balance, ledger) is None

@@ -1,17 +1,24 @@
 import random
 from datetime import date, datetime
 
-from conftest import png_bytes
-from test_nft import FP_23, FP_26, FakeChain
+import pytest
+from conftest import FIRST_POLICY, add_nft, copy_character, png_bytes
+from fake_chain import FP_23, FP_26, FakeChain
 
-from fraug.batch import batch_skins
-from fraug.generate import Config, ModelResult
-from fraug.library import Library
-from fraug.nft import Collection
+from fraug.character import load_default
+from fraug.engine import Config, Engine, Library, ModelResult
+from fraug.sources.cardano import Collection
+from fraug.surfaces.batch import batch_skins
 
 
 def fake_model(images, prompt, num_images, shape="auto"):
     return ModelResult(images=[png_bytes() for _ in range(num_images)])
+
+
+def engine_for(library, config, ledger, model):
+    return Engine(
+        character=load_default(), config=config, library=library, ledger=ledger, model=model
+    )
 
 
 def setup(tmp_path, cap=20.0):
@@ -20,7 +27,12 @@ def setup(tmp_path, cap=20.0):
     chain = FakeChain()
     return (
         Library(tmp_path / "library"),
-        Collection(tmp_path / "skin", get_json=chain.get_json, get_bytes=chain.get_bytes),
+        Collection(
+            tmp_path / "skin",
+            policy=FIRST_POLICY,
+            get_json=chain.get_json,
+            get_bytes=chain.get_bytes,
+        ),
         Config("fake/model", 0.07, 3, cap, [ref]),
         tmp_path / "ledger.jsonl",
     )
@@ -28,15 +40,12 @@ def setup(tmp_path, cap=20.0):
 
 def test_batch_makes_new_random_skins_and_skips_ones_already_done(tmp_path):
     library, collection, config, ledger = setup(tmp_path)
-    done = library.add_nft(png_bytes(), fingerprint=FP_23, unit="x", traits=[], today=date.today())
+    done = add_nft(library, png_bytes(), fingerprint=FP_23, unit="x", traits=[], today=date.today())
     library.run_dir(done, 1).mkdir(parents=True)  # it has a run, so it counts as done
     results = batch_skins(
         2,
-        library=library,
+        engine=engine_for(library, config, ledger, fake_model),
         collection=collection,
-        config=config,
-        ledger=ledger,
-        call_model=fake_model,
         rng=random.Random(1),
         now=datetime(2026, 11, 25),
     )
@@ -49,11 +58,8 @@ def test_batch_stops_at_the_cap(tmp_path):
     library, collection, config, ledger = setup(tmp_path, cap=0.25)
     results = batch_skins(
         2,
-        library=library,
+        engine=engine_for(library, config, ledger, fake_model),
         collection=collection,
-        config=config,
-        ledger=ledger,
-        call_model=fake_model,
         rng=random.Random(1),
         now=datetime(2026, 11, 25),
     )
@@ -65,11 +71,8 @@ def test_batch_with_workers_still_stops_at_the_cap(tmp_path):
     library, collection, config, ledger = setup(tmp_path, cap=0.25)
     results = batch_skins(
         2,
-        library=library,
+        engine=engine_for(library, config, ledger, fake_model),
         collection=collection,
-        config=config,
-        ledger=ledger,
-        call_model=fake_model,
         rng=random.Random(1),
         now=datetime(2026, 11, 25),
         workers=2,
@@ -78,16 +81,13 @@ def test_batch_with_workers_still_stops_at_the_cap(tmp_path):
 
 
 def test_rerun_pending_never_touches_approved_items(tmp_path):
-    from fraug.batch import rerun_pending
+    from fraug.surfaces.batch import rerun_pending
 
     library, collection, config, ledger = setup(tmp_path)
     batch_skins(
         2,
-        library=library,
+        engine=engine_for(library, config, ledger, fake_model),
         collection=collection,
-        config=config,
-        ledger=ledger,
-        call_model=fake_model,
         rng=random.Random(1),
         now=datetime(2026, 11, 25),
     )
@@ -95,10 +95,7 @@ def test_rerun_pending_never_touches_approved_items(tmp_path):
     library.approve(approved, 1, 2, tmp_path / "collection")
     before = sorted(p.name for p in library.meme_dir(approved).rglob("*"))
     results = rerun_pending(
-        library=library,
-        config=config,
-        ledger=ledger,
-        call_model=fake_model,
+        engine=engine_for(library, config, ledger, fake_model),
         now=datetime(2026, 11, 25),
         workers=2,
     )
@@ -110,7 +107,7 @@ def test_rerun_pending_never_touches_approved_items(tmp_path):
 
 
 def test_prefetch_caches_slowly_and_cached_only_batches_skip_the_rest(tmp_path):
-    from fraug.batch import prefetch
+    from fraug.surfaces.batch import prefetch
 
     library, collection, config, ledger = setup(tmp_path)
     pauses = []
@@ -125,11 +122,8 @@ def test_prefetch_caches_slowly_and_cached_only_batches_skip_the_rest(tmp_path):
     assert len(cached) == 1
     results = batch_skins(
         5,
-        library=library,
+        engine=engine_for(library, config, ledger, fake_model),
         collection=collection,
-        config=config,
-        ledger=ledger,
-        call_model=fake_model,
         rng=random.Random(1),
         now=datetime(2026, 11, 25),
         cached_only=True,
@@ -138,20 +132,17 @@ def test_prefetch_caches_slowly_and_cached_only_batches_skip_the_rest(tmp_path):
 
 
 def test_pilot_focus_prefers_assets_with_trouble_traits(tmp_path):
-    from test_nft import FP_23, FP_26
+    from fake_chain import FP_23, FP_26
 
     library, collection, config, ledger = setup(tmp_path)
-    traits_of = {FP_23: ["Rat"], FP_26: ["Snorkel"]}
+    traits_of = {FP_23: ["Antenna"], FP_26: ["Laser Eyes"]}
     results = batch_skins(
         1,
-        library=library,
+        engine=engine_for(library, config, ledger, fake_model),
         collection=collection,
-        config=config,
-        ledger=ledger,
-        call_model=fake_model,
         rng=random.Random(1),
         now=datetime(2026, 11, 30),
-        focus=(traits_of, {"Snorkel"}, 1.0),
+        focus=(traits_of, {"Laser Eyes"}, 1.0),
     )
     assert [r.fingerprint for r in results] == [FP_26]
 
@@ -164,22 +155,16 @@ def test_an_nft_whose_run_failed_is_tried_again_next_batch(tmp_path):
 
     first = batch_skins(
         2,
-        library=library,
+        engine=engine_for(library, config, ledger, broken),
         collection=collection,
-        config=config,
-        ledger=ledger,
-        call_model=broken,
         rng=random.Random(1),
         now=datetime(2026, 11, 30),
     )
     assert not any(r.ok for r in first)
     second = batch_skins(
         2,
-        library=library,
+        engine=engine_for(library, config, ledger, fake_model),
         collection=collection,
-        config=config,
-        ledger=ledger,
-        call_model=fake_model,
         rng=random.Random(1),
         now=datetime(2026, 11, 30),
     )
@@ -190,13 +175,29 @@ def test_batch_skips_nfts_already_in_the_shared_gallery(tmp_path):
     library, collection, config, ledger = setup(tmp_path)
     results = batch_skins(
         2,
-        library=library,
+        engine=engine_for(library, config, ledger, fake_model),
         collection=collection,
-        config=config,
-        ledger=ledger,
-        call_model=fake_model,
         rng=random.Random(1),
         now=datetime(2026, 11, 25),
         skip={FP_23},
     )
     assert [r.fingerprint for r in results] == [FP_26]
+
+
+def test_the_pilot_reads_traits_through_the_collection(tmp_path):
+    import json
+
+    from fraug.character import load_default
+    from fraug.sources.registry import active
+    from fraug.surfaces.batch import _pilot_focus
+
+    copy_character(tmp_path / "character")
+    robot = load_default()
+    entry = active(tmp_path)
+    with pytest.raises(ValueError, match="No trait list"):
+        _pilot_focus(robot, tmp_path)
+    entry.cache_dir(tmp_path).mkdir(parents=True)
+    (entry.cache_dir(tmp_path) / "traits-all.json").write_text(json.dumps({"asset1x": ["Antenna"]}))
+    traits_of, trouble, lean = _pilot_focus(robot, tmp_path)
+    assert traits_of == {"asset1x": ["Antenna"]} and lean == 0.7
+    assert trouble == set(robot.collections[entry.slug].traits)

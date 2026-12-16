@@ -4,14 +4,18 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "fraug"
-version = "0.1.0"
+version = "2.0.0"
 requires-python = ">=3.11"
 dependencies = [
   "fal-client>=0.4",
   "httpx>=0.27",
   "python-dotenv>=1.0",
   "pillow>=10",
+  "tomli-w>=1.0",
 ]
+
+[project.scripts]
+fraug = "fraug.__main__:main"
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6"]
@@ -21,10 +25,14 @@ film = ["imageio-ffmpeg>=0.5"]
 where = ["src"]
 
 [tool.setuptools.package-data]
-fraug = ["static/*"]
+"fraug.surfaces" = ["static/*"]
+"fraug.skill" = ["templates/*"]
+"fraug.kit" = ["starter/**/*"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "character/tests"]  # the engine's, and this character's own
+pythonpath = ["tests"]
+addopts = "-p guards"
 
 [tool.ruff]
 line-length = 100

@@ -1,0 +1,20 @@
+# fraug: the one character this repo draws. Layout: spec/SPEC-pack-format.md
+schema = 1
+name = "fraug"
+description = "a small handmade clay frog character"
+references = ["refs/fraug-original.png"]
+naming = "fingerprint-only"  # NFTs are named only by asset fingerprint
+default_collection = "e97a1fdf"
+note_example = "more frog"  # the example redo note chat tools show
+plain = "original green fraug"  # what memes use until you choose a try as the look
+accent = "#3f8f3a"  # the page's colour
+home = "https://github.com/sma11world/fraug"  # where SKINs are shared (pull requests)
+
+[skill]  # the chat skill `fraug skill` writes; its own words are in skill/
+name = "fraug-skin"
+home = "https://github.com/sma11world/fraug-skin"
+
+# One-click redo notes on the review page.
+[[quick_notes]]
+label = "More frog"
+text = """Keep fraug's frog head: big round white eyes sitting on top of a wide flat head, and a long, wide, flat frog mouth. No rat snout, no buck teeth, no whiskers, no round mouse ears. Most of the skin stays fraug's green clay. Take only the costume from the figure: clothing, accessories, props, its colors as patches, and the background color."""

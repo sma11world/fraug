@@ -3,7 +3,7 @@ import stat
 
 import pytest
 
-from fraug.settings import PLACEHOLDER, SettingsMissing, init, load, main
+from fraug.engine.settings import PLACEHOLDER, SettingsMissing, init, load, main
 
 
 def test_nothing_set_up_means_run_init_first(tmp_path):

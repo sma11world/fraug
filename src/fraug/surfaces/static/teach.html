@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teach a collection</title>
+<style>
+  :root { --bg: #eef0e8; --panel: #fbfbf7; --ink: #1d2419; --muted: #5d6656; --line: #d5d9cc;
+          --accent: #5b6472; --accent-dark: color-mix(in srgb, var(--accent) 70%, black); --warn: #a3401f; }
+  * { box-sizing: border-box; }
+  [hidden] { display: none !important; }
+  body { margin: 0; background: var(--bg); color: var(--ink);
+         font: 15px/1.45 ui-rounded, "SF Pro Rounded", system-ui, sans-serif; }
+  header { position: sticky; top: 0; z-index: 2; background: var(--panel); border-bottom: 1px solid var(--line);
+           padding: 12px 24px; display: flex; gap: 16px; align-items: center; flex-wrap: wrap; }
+  h1 { font-size: 18px; margin: 0; }
+  a { color: var(--accent-dark); }
+  button, input, textarea { font: inherit; }
+  button { border: 1px solid var(--line); border-radius: 8px; background: #fff; color: inherit; padding: 6px 12px; cursor: pointer; }
+  button:disabled { opacity: .5; cursor: default; }
+  button:focus-visible, textarea:focus-visible, input:focus-visible, a:focus-visible, summary:focus-visible { outline: 2px solid var(--accent-dark); outline-offset: 2px; }
+  button[aria-pressed="true"] { background: var(--accent-dark); color: #fff; }
+  button.main { background: var(--accent-dark); color: #fff; border-color: var(--accent-dark); }
+  input[type=search] { padding: 6px 10px; border: 1px solid var(--line); border-radius: 8px; }
+  main { max-width: 1200px; margin: 0 auto; padding: 16px 24px 80px; }
+  .muted { color: var(--muted); font-size: 14px; }
+  section { background: var(--panel); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin: 14px 0; }
+  section.needs { border-color: var(--warn); }
+  h2 { margin: 0; font-size: 18px; }
+  h3 { margin: 14px 0 6px; font-size: 14px; }
+  p { margin: 4px 0; font-size: 14px; overflow-wrap: anywhere; }
+  .record b, .error { color: var(--warn); }
+  .cols { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: 0 24px; }
+  .pics { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; max-height: 320px; overflow-y: auto; padding: 3px; }
+  .pics img { width: 100%; aspect-ratio: 1; object-fit: cover; display: block; border-radius: 8px; }
+  .pics figure { margin: 0; position: relative; }
+  .star { position: absolute; top: 4px; right: 4px; width: 30px; height: 30px; padding: 0; border-radius: 999px; font-size: 15px; }
+  .gone { aspect-ratio: 1; display: grid; place-items: center; text-align: center; border-radius: 8px; background: #e4e7dc; color: var(--muted); font-size: 12px; padding: 4px; }
+  textarea { width: 100%; min-height: 110px; padding: 10px; border: 1px solid var(--line); border-radius: 10px; resize: vertical; background: #fff; color: inherit; }
+  .proposal { border-left: 3px solid var(--accent); padding: 4px 0 4px 12px; margin-bottom: 12px; }
+  .row { display: flex; gap: 10px; align-items: center; margin-top: 8px; flex-wrap: wrap; }
+  pre { white-space: pre-wrap; overflow-wrap: anywhere; background: #fff; border: 1px solid var(--line); border-radius: 10px; padding: 12px; max-height: 360px; overflow-y: auto; font-size: 13px; }
+  mark { background: color-mix(in srgb, var(--accent) 25%, white); color: inherit; }
+</style>
+</head>
+<body>
+<header>
+  <h1>Teach a collection</h1>
+  <span class="muted" id="count" aria-live="polite">Loading…</span>
+  <span role="group" aria-label="Show">
+    <button id="f-needs" aria-pressed="false">Needs a rule</button>
+    <button id="f-all" aria-pressed="true">All traits</button>
+  </span>
+  <input id="search" type="search" placeholder="Search traits" aria-label="Search traits" autocomplete="off">
+  <a href="/">Back to making pictures</a>
+</header>
+<main>
+  <p class="muted">A trait needs a rule when its pictures fail clearly more often than the rest of the
+    collection. Write what it should look like, save, and the next picture uses it.</p>
+  <p class="error" id="problem" role="alert"></p>
+  <div id="list"></div>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+let data = null;
+let needsOnly = false;
+const drafts = new Map(); // trait -> text not saved yet
+const taught = new Set(); // saved on this visit: these stay in "Needs a rule" so you can follow them
+
+async function api(path, body) {
+  const options = body ? { method: "POST", body: JSON.stringify(body), headers: { "X-Fraug": "1", "Content-Type": "application/json" } } : {};
+  const r = await fetch(path, options);
+  const answer = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(answer.error || `Request failed (${r.status})`);
+  return answer;
+}
+
+// Every text goes in as text, never as HTML: rules, notes and proposals are typed by people.
+function el(tag, props = {}, ...children) {
+  const node = document.createElement(tag);
+  for (const [key, value] of Object.entries(props)) {
+    if (key.startsWith("aria-")) node.setAttribute(key, value); else node[key] = value;
+  }
+  node.append(...children.filter((c) => c !== null && c !== undefined));
+  return node;
+}
+const percent = (x) => `${Math.round(100 * x)}%`;
+
+function picture(p, label) {
+  if (!p.thumb) return el("div", { className: "gone", textContent: "Not on this machine" });
+  return el("a", { href: p.full, target: "_blank", rel: "noopener" }, el("img", { src: p.thumb, alt: label, loading: "lazy" }));
+}
+
+function recordLine(t) {
+  if (!t.judged) return el("p", { className: "muted", textContent: `No reviewed pictures under the current rule yet${t.waiting ? `; ${t.waiting} waiting for review` : ""}.` });
+  const line = el("p", { className: "record" }, el("b", { textContent: `${t.failed} of ${t.judged} failed` }), ` (${percent(t.failed / t.judged)}); the collection's rate is ${percent(data.rate)}.`);
+  if (t.waiting) line.append(` ${t.waiting} waiting for review.`);
+  return line;
+}
+
+function card(t) {
+  const section = el("section", { className: t.needs_rule ? "needs" : "" });
+  const message = el("p", { "aria-live": "polite" });
+  const say = (text, bad = false) => { message.textContent = text; message.className = bad ? "error" : "muted"; };
+  const swap = (fresh) => {
+    data.traits[data.traits.findIndex((x) => x.trait === t.trait)] = fresh;
+    const next = card(fresh);
+    section.replaceWith(next);
+    count();
+    return next;
+  };
+  section.say = say;
+
+  section.append(el("h2", { textContent: t.trait }), recordLine(t));
+  if (t.reasons.length) section.append(el("p", { textContent: "Reasons: " + t.reasons.map(([r, n]) => `${r} (${n})`).join(", ") }));
+  if (t.notes.length) section.append(el("p", { textContent: "Notes: " + t.notes.slice(0, 8).map((n) => `“${n}”`).join("  ") }));
+  if (t.good) section.append(el("p", {}, el("strong", { textContent: "Good: " }), t.good));
+  if (t.bad) section.append(el("p", {}, el("strong", { textContent: "Not this: " }), t.bad));
+
+  // Pictures: rejected beside approved, then the starred references.
+  const starred = new Set(t.refs.map((r) => r.fingerprint));
+  const star = async (fingerprint) => {
+    try { swap(await api("/api/teach/ref", { trait: t.trait, fingerprint })); } catch (error) { say(error.message, true); }
+  };
+  const starButton = (fp) => el("button", {
+    className: "star", textContent: "★", title: "Reference for this trait", onclick: () => star(fp),
+    "aria-label": "Reference for this trait", "aria-pressed": String(starred.has(fp)),
+  });
+  const cols = el("div", { className: "cols" });
+  if (t.rejected.length) {
+    cols.append(el("div", {}, el("h3", { textContent: "Rejected" }),
+      el("div", { className: "pics" }, ...t.rejected.map((p) => el("figure", {}, picture(p, "Rejected picture"))))));
+  }
+  if (t.approved.length) {
+    const more = t.approved_count > t.approved.length ? `, newest ${t.approved.length}` : "";
+    cols.append(el("div", {}, el("h3", { textContent: `Approved (${t.approved_count}${more}): star the best` }),
+      el("div", { className: "pics" }, ...t.approved.map((p) => el("figure", {}, picture(p, "Approved picture"), starButton(p.fingerprint))))));
+  }
+  if (t.refs.length) {
+    cols.append(el("div", {}, el("h3", { textContent: t.by === "owner" ? "Your references" : "Suggested references" }),
+      el("div", { className: "pics" }, ...t.refs.map((p) => el("figure", {}, picture(p, "Reference picture"), starButton(p.fingerprint))))));
+  }
+  section.append(cols);
+
+  // The rule.
+  const box = el("textarea", { value: drafts.get(t.trait) ?? t.rule, placeholder: "No rule yet. Say what this trait should look like.", "aria-label": `Rule for ${t.trait}` });
+  const save = el("button", { className: "main", textContent: "Save rule" });
+  const undo = el("button", { textContent: "Undo changes" });
+  const shown = el("pre", { hidden: true, tabIndex: 0 });
+  const changed = () => {
+    const same = box.value.trim() === t.rule;
+    if (same) drafts.delete(t.trait); else drafts.set(t.trait, box.value);
+    save.disabled = undo.hidden = same;
+    trying.disabled = !n || !same; // it would use the saved rule, not the text in the box
+    save.textContent = !same && !box.value.trim() ? "Remove rule" : "Save rule";
+    shown.hidden = true;
+  };
+  box.oninput = changed;
+  undo.onclick = () => { box.value = t.rule; changed(); box.focus(); };
+  const preview = el("button", { textContent: "Preview prompt", onclick: async () => {
+    try {
+      const { prompt } = await api("/api/teach/preview", { trait: t.trait, text: box.value });
+      const rule = box.value.trim().split(/\s+/).join(" ");
+      const at = rule ? prompt.indexOf(rule) : -1;
+      shown.replaceChildren(...(at < 0 ? [prompt] : [prompt.slice(0, at), el("mark", { textContent: rule }), prompt.slice(at + rule.length)]));
+      shown.hidden = false;
+      say("The whole prompt the newest picture with this trait would get. Nothing is saved or paid.");
+    } catch (error) { say(error.message, true); }
+  } });
+  save.onclick = async () => {
+    save.disabled = true;
+    try {
+      const fresh = await api("/api/teach/rule", { trait: t.trait, text: box.value, expected: t.rule });
+      drafts.delete(t.trait);
+      taught.add(t.trait);
+      swap(fresh).say(fresh.rule ? "Saved. The next picture uses it, and this trait's record starts again." : "Removed. The next picture is made without it.");
+    } catch (error) { save.disabled = false; say(error.message, true); }
+  };
+  section.append(el("h3", { textContent: "Rule" }));
+  if (t.proposal) {
+    section.append(el("div", { className: "proposal" },
+      el("p", {}, el("strong", { textContent: "Claude proposes: " }), t.proposal.text),
+      t.proposal.why ? el("p", { className: "muted", textContent: `Why: ${t.proposal.why}` }) : null,
+      el("button", { textContent: "Use this text", onclick: () => { box.value = t.proposal.text; changed(); box.focus(); } })));
+  }
+  // The only button here that spends money: the count and the cost are on it.
+  const n = t.try.skins;
+  const trying = el("button", { textContent: `Try it on ${n} waiting SKIN${n === 1 ? "" : "s"} · $${t.try.cost_usd.toFixed(2)}`, onclick: async () => {
+    trying.disabled = true;
+    try {
+      const { started } = await api("/api/teach/try", { trait: t.trait, most: n });
+      data.redoing = started;
+      count();
+      say(`Making ${started}. They go to Review when done.`);
+      watch();
+    } catch (error) { trying.disabled = false; say(error.message, true); }
+  } });
+  if (!n) { trying.textContent = "Try it: no waiting SKINs"; trying.disabled = true; trying.title = t.rule ? "Every waiting SKIN with this trait was already made under this rule." : "Save a rule first."; }
+  section.append(box, el("div", { className: "row" }, save, preview, trying, undo), message, shown);
+  changed();
+  return section;
+}
+
+function count() {
+  const needs = data.traits.filter((t) => t.needs_rule).length;
+  $("count").textContent = `${needs} of ${data.traits.length} traits need a rule${data.redoing ? ` · making ${data.redoing}…` : ""}`;
+  $("problem").textContent = data.problem ? `Stopped: ${data.problem}` : "";
+}
+
+// While pictures are being made, look again every few seconds; redraw once they're all done.
+let watching = false;
+async function watch() {
+  if (watching) return;
+  watching = true;
+  try {
+    do {
+      await new Promise((done) => setTimeout(done, 2500));
+      const fresh = await api("/api/teach");
+      if (fresh.redoing) { data.redoing = fresh.redoing; data.problem = fresh.problem; count(); } else { data = fresh; }
+    } while (data.redoing);
+    const y = window.scrollY;
+    render();
+    window.scrollTo({ top: y });
+  } catch (error) { $("problem").textContent = error.message; }
+  watching = false;
+}
+
+function render() {
+  const q = $("search").value.trim().toLowerCase();
+  const shown = data.traits.filter((t) => (!needsOnly || t.needs_rule || taught.has(t.trait)) && t.trait.toLowerCase().includes(q));
+  $("f-needs").setAttribute("aria-pressed", String(needsOnly));
+  $("f-all").setAttribute("aria-pressed", String(!needsOnly));
+  count();
+  $("list").replaceChildren(...(shown.length ? shown.map(card) : [el("p", { className: "muted", textContent:
+    q ? "No trait matches." : "No trait needs a rule right now. Keep reviewing; traits that keep failing show up here." })]));
+}
+$("f-needs").onclick = () => { needsOnly = true; render(); };
+$("f-all").onclick = () => { needsOnly = false; render(); };
+$("search").oninput = render;
+window.addEventListener("beforeunload", (e) => { if (drafts.size) e.preventDefault(); });
+
+api("/api/character").then((c) => { if (c.accent) document.documentElement.style.setProperty("--accent", c.accent); }).catch(() => {});
+api("/api/teach").then((d) => { data = d; needsOnly = d.traits.some((t) => t.needs_rule); render(); if (d.redoing) watch(); })
+  .catch((error) => { $("count").textContent = ""; $("list").replaceChildren(el("p", { className: "error", textContent: error.message })); });
+</script>
+</body>
+</html>

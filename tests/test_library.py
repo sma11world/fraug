@@ -1,10 +1,11 @@
+import json
 from datetime import date
 
 import pytest
-from conftest import png_bytes
+from conftest import add_nft, png_bytes
 from PIL import Image
 
-from fraug.library import Library
+from fraug.engine.library import Library
 
 TODAY = date(2026, 11, 25)
 
@@ -57,8 +58,8 @@ def test_runs_are_numbered_from_one(tmp_path, meme_png):
     assert library.run_dir(meme_id, 2).name == "002"
 
 
-FP = "asset1l53rz8mh9f7wt2jrt78kxeppgp3gh3cnrmjcrl"
-UNIT = "e97a1fdfdac2c03b7dd3195e8781f6569755bcf8035a4a54955d210b4f6e657369655f3030303233"
+FP = "asset1u2vaaz4fl4h20mczs2d5mjxujsqm28aasp9m5p"
+UNIT = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef01546f795f3030303233"
 
 
 def test_old_meme_folders_without_item_json_are_memes(tmp_path, meme_png):
@@ -70,23 +71,25 @@ def test_old_meme_folders_without_item_json_are_memes(tmp_path, meme_png):
 
 def test_nft_item_is_named_by_fingerprint_only(tmp_path, meme_png):
     library = Library(tmp_path)
-    item = library.add_nft(meme_png, fingerprint=FP, unit=UNIT, traits=["Rat"], today=TODAY)
+    item = add_nft(library, meme_png, fingerprint=FP, unit=UNIT, traits=["Antenna"], today=TODAY)
     assert item == f"2026-11-25-{FP}"
     meta = library.meta(item)
     assert meta["kind"] == "skin"
-    assert (meta["fingerprint"], meta["unit"], meta["traits"]) == (FP, UNIT, ["Rat"])
+    assert (meta["fingerprint"], meta["unit"], meta["traits"]) == (FP, UNIT, ["Antenna"])
 
 
 def test_same_nft_twice_reopens_the_existing_item(tmp_path, meme_png):
     library = Library(tmp_path)
-    first = library.add_nft(meme_png, fingerprint=FP, unit=UNIT, traits=[], today=TODAY)
-    again = library.add_nft(meme_png, fingerprint=FP, unit=UNIT, traits=[], today=date(2026, 12, 1))
+    first = add_nft(library, meme_png, fingerprint=FP, unit=UNIT, traits=[], today=TODAY)
+    again = add_nft(
+        library, meme_png, fingerprint=FP, unit=UNIT, traits=[], today=date(2026, 12, 1)
+    )
     assert again == first
 
 
 def test_approving_a_skin_copies_it_into_the_collection_by_fingerprint(tmp_path, meme_png):
     library = Library(tmp_path / "library")
-    item = library.add_nft(meme_png, fingerprint=FP, unit=UNIT, traits=["Rat"], today=TODAY)
+    item = add_nft(library, meme_png, fingerprint=FP, unit=UNIT, traits=["Antenna"], today=TODAY)
     run_dir = library.run_dir(item, 1)
     run_dir.mkdir(parents=True)
     for i in (1, 2, 3):
@@ -97,4 +100,28 @@ def test_approving_a_skin_copies_it_into_the_collection_by_fingerprint(tmp_path,
     assert out == tmp_path / "collection" / "skins" / f"{FP}.png"
     assert out.read_bytes() == (run_dir / "try-2.png").read_bytes()
     assert library.meta(item)["approved"] == {"run": 1, "try": 2}
-    assert library.meta(item)["traits"] == ["Rat"]  # the rest of item.json is kept
+    assert library.meta(item)["traits"] == ["Antenna"]  # the rest of item.json is kept
+
+
+def test_one_add_for_every_subject_writes_the_same_items_as_before(tmp_path, meme_png):
+    from fraug.sources import Subject, upload
+
+    library = Library(tmp_path)
+    nft = Subject("collection", meme_png, ("Antenna", "Hat: Beanie"), fingerprint=FP, unit=UNIT)
+    item = library.add_subject(nft, today=TODAY)
+    assert item == f"{TODAY.isoformat()}-{FP}"
+    assert json.loads((tmp_path / item / "item.json").read_text()) == {
+        "kind": "skin",
+        "fingerprint": FP,
+        "unit": UNIT,
+        "traits": ["Antenna", "Hat: Beanie"],
+    }
+    mine = library.add_subject(upload(meme_png), filename="My Guy.png", today=TODAY)
+    assert mine == f"{TODAY.isoformat()}-skin-my-guy"
+    assert json.loads((tmp_path / mine / "item.json").read_text()) == {
+        "kind": "skin",
+        "source": "upload",
+        "traits": [],
+    }
+    with pytest.raises(ValueError, match="isn't a PNG, JPEG or WebP"):
+        library.add_subject(upload(b"not an image"), filename="x.txt", today=TODAY)

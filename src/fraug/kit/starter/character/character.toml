@@ -1,0 +1,20 @@
+# Who this project draws. `fraug check-character` says what is wrong with these files.
+schema = 1
+name = "<<name>>"
+description = "<<description>>"  # one line, after "<<name>> is …"
+references = ["refs/…"]  # 1 to 4 pictures; every picture made starts from them
+naming = "fingerprint-only"  # NFTs are named only by asset fingerprint
+
+# Optional. Take away the # to use one.
+# home = "https://…"          # where you publish this project
+# plural = "…"                # if adding s or es is wrong
+# article = "an"              # if "a" or "an" comes out wrong
+# plain = "original …"        # what chat calls it before you choose a look of your own
+# note_example = "…"          # an example note for a redo
+# accent = "#3a6ea5"          # the page's colour
+
+# One-click redo notes on the review page. Add your own when you keep typing the same one.
+[[quick_notes]]
+label = "More <<name>>"
+text = """Keep <<name>>'s own head, face, body and material exactly as in image 1. Take only the \
+costume, accessories, props and background color from the figure."""
