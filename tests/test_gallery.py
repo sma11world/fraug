@@ -209,6 +209,7 @@ def test_an_unknown_version_is_an_error_never_a_pass(repo, capsys):
 
 
 def test_github_shows_the_message_on_the_file(repo, capsys, monkeypatch):
+    monkeypatch.delenv("GITHUB_ACTIONS", raising=False)  # set when CI runs this test
     repo.git("rm", "-q", f"{OLD}/{A}")
     assert main(["check", "--against", "main"], root=repo.root) == 1
     assert f"error: {OLD}/{A}: this SKIN is gone" in capsys.readouterr().out
