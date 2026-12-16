@@ -36,31 +36,34 @@ fake ones in tests); 3,153 pictures carry no metadata; reverting gives exactly V
 ## Task 3: fraug's pull request
 
 **Acceptance criteria:**
-- [ ] Only `launch` is pushed, and the pull request is opened with the release notes as its text
-- [ ] CI's `check` passes on Linux. A fix goes on `v2` too, and is scanned before it's pushed
-- [ ] The README, guides and links read correctly on GitHub
+- [x] Only `launch` is pushed, and the pull request is opened with the release notes as its text
+- [x] CI's `check` passes on Linux. A fix goes on `v2` too, and is scanned before it's pushed
+- [x] The README, guides and links read correctly on GitHub
 
 **Verification:** the pull request page
 **Dependencies:** CP1. **Scope:** S
 
+**Notes:** pull request #1. CI's first run failed on one test that assumed it isn't running on GitHub; fixed, and
+the second run passed every step.
+
 ## Owner's yes: merge both, tag, release, change the descriptions
 
-- [ ] Review with owner
+- [x] Review with owner
 
 ## Task 4: fraug goes live
 
 **Acceptance criteria:**
-- [ ] Squash-merged; CI passes on `main`; `main`'s files are identical to `launch`
-- [ ] The commit on `main` shows GitHub's private address
-- [ ] Tags `v1` (`85b20ec`) and `v2.0.0`, the release, and the new description are up
+- [x] Squash-merged; CI passes on `main`; `main`'s files are identical to `launch`
+- [x] The commit on `main` shows GitHub's private address
+- [x] Tags `v1` (`85b20ec`) and `v2.0.0`, the release, and the new description are up
 
 **Dependencies:** the owner's yes. **Scope:** S
 
 ## Task 5: fraug-skin goes live, right after
 
 **Acceptance criteria:**
-- [ ] `launch` pushed, pull request opened and squash-merged; tags and description as decided
-- [ ] `make skill CHECK=1` from fraug's `main` finds nothing out of date
+- [x] `launch` pushed, pull request opened and squash-merged; tags and description as decided
+- [x] `make skill CHECK=1` from fraug's `main` finds nothing out of date
 
 **Dependencies:** T4. **Scope:** S
 
@@ -69,15 +72,19 @@ fake ones in tests); 3,153 pictures carry no metadata; reverting gives exactly V
 From GitHub, in temporary folders, without a key:
 
 **Acceptance criteria:**
-- [ ] The skill's install line works, and Claude finds the tool and explains setup
-- [ ] fraug: clone, `make setup`, the page opens with all 3,142 SKINs; paid actions refuse without setup
-- [ ] The guide's step 1 makes a project, its tests pass, and `fraug update` works against GitHub
-- [ ] Every link in both READMEs and the guides opens
+- [x] The skill's install line works, and Claude finds the tool and explains setup
+- [x] fraug: clone, `make setup`, the page opens with all 3,142 SKINs; paid actions refuse without setup
+- [x] The guide's step 1 makes a project, its tests pass, and `fraug update` works against GitHub
+- [x] Every link in both READMEs and the guides opens
 
 **Dependencies:** T5. **Scope:** M
 
 ## Checkpoint 2
 
-- [ ] T6 all works, or it's undone or fixed, and reported
-- [ ] This computer's `main` is V2, and `v2` is kept locally
+- [x] T6 all works, or it's undone or fixed, and reported
+- [x] This computer's `main` is V2, and `v2` is kept locally
 - [ ] Owner review; archive this plan
+
+**Notes:** fraug #1 and fraug-skin #1 merged 2026-12-15; CI passed on fraug's `main`. Tried from GitHub without a key:
+setup, tests, refusals, the page with every SKIN, a new project, an update, and the skill in a real Claude chat.
+$0.00 spent.
