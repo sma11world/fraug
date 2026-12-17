@@ -126,6 +126,53 @@ def parse_asset_id(text: str, policy: str) -> tuple[str, str]:
     return ("name", value)
 
 
+# --- CIP-68 NFTs: a labelled name (CIP-67) and metadata kept in a datum ----------------------
+
+_LABEL = re.compile(r"^0([0-9a-f]{4})([0-9a-f]{2})0")
+_NFT_LABELS = (222, 444)  # an NFT and a rich fungible token: the ones people hold
+
+
+def _crc8(data: bytes) -> int:
+    crc = 0
+    for byte in data:
+        crc ^= byte
+        for _ in range(8):
+            crc = (crc << 1 ^ 0x07) & 0xFF if crc & 0x80 else crc << 1
+    return crc
+
+
+def _is_helper(name_hex: str) -> bool:
+    """A labelled token that isn't an NFT itself, such as the reference token (100) that holds
+    an NFT's metadata, or a royalty token (500)."""
+    match = _LABEL.match(name_hex)
+    if not match or _crc8(bytes.fromhex(match[1])) != int(match[2], 16):
+        return False
+    return int(match[1], 16) not in _NFT_LABELS
+
+
+def _plain(value: dict) -> object:
+    """A datum value from Koios ({"bytes": …}, {"list": …}, {"map": …}) as plain data."""
+    if "bytes" in value:
+        return bytes.fromhex(value["bytes"]).decode(errors="replace")
+    if "list" in value:
+        return [_plain(item) for item in value["list"]]
+    if "map" in value:
+        return {str(_plain(pair["k"])): _plain(pair["v"]) for pair in value["map"]}
+    return value.get("int")
+
+
+def _cip68_entry(info: dict) -> dict | None:
+    """The asset's CIP-68 metadata, shaped like a CIP-25 entry; None if it has none."""
+    for datum in (info.get("cip68_metadata") or {}).values():
+        try:
+            entry = _plain(datum["fields"][0])
+        except (KeyError, IndexError, TypeError, AttributeError, ValueError):
+            continue
+        if isinstance(entry, dict):
+            return entry
+    return None
+
+
 # --- the collection --------------------------------------------------------------------------
 
 
@@ -199,7 +246,8 @@ class Collection:
                 },
             )
             for r in page:
-                if r.get("asset_name"):  # skip the nameless royalty token
+                # skip the nameless royalty token and CIP-68's helper tokens
+                if r.get("asset_name") and not _is_helper(r["asset_name"]):
                     seen[r["fingerprint"]] = {
                         "fingerprint": r["fingerprint"],
                         "name_hex": r["asset_name"],
@@ -283,14 +331,16 @@ class Collection:
 
 
 def _image_and_traits(info: dict, name_hex: str, policy: str) -> tuple[str, list[str]]:
-    try:
-        by_policy = info["minting_tx_metadata"]["721"][policy]
-        # CIP-25 v1 keys assets by readable name, v2 by name hex.
-        entry = by_policy.get(name_hex) or by_policy[bytes.fromhex(name_hex).decode()]
-    except (KeyError, TypeError, AttributeError, UnicodeDecodeError) as error:
-        raise ValueError("That asset has no image metadata on-chain.") from error
+    entry = _cip68_entry(info)
+    if entry is None:
+        try:
+            by_policy = info["minting_tx_metadata"]["721"][policy]
+            # CIP-25 v1 keys assets by readable name, v2 by name hex.
+            entry = by_policy.get(name_hex) or by_policy[bytes.fromhex(name_hex).decode()]
+        except (KeyError, TypeError, AttributeError, UnicodeDecodeError) as error:
+            raise ValueError("That asset has no image metadata on-chain.") from error
     image = entry.get("image")
-    if isinstance(image, list):
+    if isinstance(image, list) and all(isinstance(part, str) for part in image):
         image = "".join(image)
     if not isinstance(image, str) or not image:
         raise ValueError("That asset has no image metadata on-chain.")

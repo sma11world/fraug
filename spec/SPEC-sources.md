@@ -207,10 +207,14 @@ result or one-sentence error out, so every bad input is tested without a termina
   collection's special paths: `gallery`.
 - Chat tools for NFTs from other policies and for uploads (a V1 known limit): `surfaces` (this
   module makes them possible: `nft()` and `upload()` take any of them).
-- Other chains, other metadata formats, and reading trait categories from metadata (V3).
+- Other chains, metadata formats other than CIP-25 and CIP-68, and reading trait categories from
+  metadata (V3).
 
 ## Decisions
 
 1. **New collections start with no trait rules** (owner, 2026-12-14), unless they're specified
    for that collection. They inherit only the default collection's `figure`, `dropped_words` and
    `dropped_traits`. Trait rules are taught per collection.
+2. **CIP-68 NFTs are read too** (owner, 2026-12-17). Their metadata comes from the datum Koios
+   returns with the asset; the index leaves out the helper tokens CIP-67 labels (reference 100,
+   royalty 500 and others), keeping only 222 and 444.
