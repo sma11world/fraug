@@ -125,6 +125,64 @@ def test_fetch_gives_image_and_traits_and_caches_them(collection, chain):
     assert sum(u.endswith("/asset_info") for u in chain.json_calls) == 1
 
 
+def _datum(value):
+    if isinstance(value, dict):
+        return {"map": [{"k": _datum(k), "v": _datum(v)} for k, v in value.items()]}
+    if isinstance(value, list):
+        return {"list": [_datum(v) for v in value]}
+    return {"int": value} if isinstance(value, int) else {"bytes": value.encode().hex()}
+
+
+class Cip68Chain:
+    """A collection whose metadata is in CIP-68 datums, with its helper tokens."""
+
+    NFT = "000de140" + NAME_23  # label 222: the NFT people hold
+    HELPERS = ("000643b0" + NAME_23, "001f4d70" + "526f79616c7479")  # 100 and 500
+    metadata = {
+        "name": "Figure #00023",
+        "traits": ["Chestplate", "Belt"],
+        "image": "ipfs://QmFakeCid",
+    }
+
+    def get_json(self, url, params=None, json_body=None):
+        if url.endswith("/policy_asset_list"):
+            names = (self.NFT, *self.HELPERS, NAME_26)
+            return [{"asset_name": n, "fingerprint": fingerprint(OTHER_POLICY, n)} for n in names]
+        datum = {"constructor": 0, "fields": [_datum(self.metadata), {"int": 1}]}
+        return [{"minting_tx_metadata": None, "cip68_metadata": {"222": datum}}]
+
+
+def _cip68_collection(tmp_path, cip68, policy=OTHER_POLICY):
+    return Collection(
+        tmp_path / "cip68",
+        policy=policy,
+        get_json=cip68.get_json,
+        get_bytes=FakeChain().get_bytes,
+    )
+
+
+def test_a_cip68_nft_gives_its_image_and_traits(tmp_path):
+    source = _cip68_collection(tmp_path, Cip68Chain(), policy=FIRST_POLICY)
+    image, traits = source.fetch(source.resolve(OTHER_POLICY + Cip68Chain.NFT))
+    assert image[:8] == b"\x89PNG\r\n\x1a\n"
+    assert traits == ["Chestplate", "Belt"]
+    for path in (tmp_path / "cip68").glob("*.json"):
+        assert "Figure" not in path.read_text()
+
+
+def test_the_index_leaves_out_cip68_helper_tokens(tmp_path):
+    source = _cip68_collection(tmp_path, Cip68Chain())
+    assert {a.name_hex for a in source.index()} == {Cip68Chain.NFT, NAME_26}
+
+
+def test_a_cip68_datum_without_an_image_is_refused_in_plain_words(tmp_path):
+    cip68 = Cip68Chain()
+    cip68.metadata = {"name": "Figure #00023"}
+    source = _cip68_collection(tmp_path, cip68)
+    with pytest.raises(ValueError, match="no image metadata"):
+        source.fetch(source.resolve(Cip68Chain.NFT))
+
+
 def test_cache_keeps_no_readable_name(collection, tmp_path):
     collection.fetch(collection.resolve(FP_23))
     for path in (tmp_path / "skin").iterdir():
