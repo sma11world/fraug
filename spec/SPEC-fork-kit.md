@@ -145,7 +145,7 @@ fraug's README keeps what is about fraug, and links to `docs/`.
 
 ## Words that assume fraug
 
-- The page's title and heading say "<name> meme machine". The tool and its commands stay "fraug".
+- The page's title and heading say "<name> input <name> output". The tool and its commands stay "fraug".
 - `character.toml` gains optional `article` and `plural`, so chat and the skill can say "an owl" and
   "foxes". By default the article follows the first letter and the plural adds "s".
 
