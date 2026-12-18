@@ -139,6 +139,7 @@ def test_an_owl_is_an_owl_and_a_fox_has_foxes_everywhere(mascot):
 
 def test_the_page_is_named_after_the_character():
     html = (registry.ROOT / "src/fraug/surfaces/static/index.html").read_text()
-    assert '<h1><span data-word="name"></span> meme machine</h1>' in html
-    assert "document.title = `${c.name} meme machine`" in html
-    assert "fraug meme machine" not in html
+    heading = '<span data-word="name"></span> input <span data-word="name"></span> output'
+    assert f"<h1>{heading}</h1>" in html
+    assert "document.title = `${c.name} input ${c.name} output`" in html
+    assert "fraug input fraug output" not in html

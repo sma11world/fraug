@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Meme machine</title>
+<title>Input output</title>
 <style>
   :root {
     --bg: #eef0e8; --panel: #fbfbf7; --ink: #1d2419; --muted: #66705f; --line: #d5d9cc;
@@ -211,7 +211,7 @@
 </head>
 <body>
 <header>
-  <h1><span data-word="name"></span> meme machine</h1>
+  <h1><span data-word="name"></span> input <span data-word="name"></span> output</h1>
   <div class="spend" id="spend" aria-live="polite">
     <button class="linkish balance" id="balance" title="Click to enter your current fal balance">fal balance: set it</button>
     <span id="spend-text">…</span>
@@ -339,7 +339,7 @@ const redoHint = () => who().note_example ? `Note for Redo, e.g. ${who().note_ex
 function showCharacter() {
   const c = who();
   if (c.accent) document.documentElement.style.setProperty("--accent", c.accent);
-  document.title = `${c.name} meme machine`;
+  document.title = `${c.name} input ${c.name} output`;
   document.querySelectorAll("[data-word]").forEach((el) => { el.textContent = c[el.dataset.word] || ""; });
   document.querySelectorAll('[data-needs="collection"]').forEach((el) => { el.hidden = !c.collections; });
   if (!c.collections) $("asset").placeholder = "the full unit hex of any Cardano NFT";
