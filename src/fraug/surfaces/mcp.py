@@ -98,7 +98,10 @@ def note_schema(character: Character) -> dict:
 def ids(character: Character) -> str:
     """What names an NFT. A fingerprint or a name is looked up in a collection's list."""
     if character.collections:
-        return "asset1… fingerprint, unit hex or asset name hex"
+        return (
+            "asset1… fingerprint (for another policy: <policy ID> asset1…), unit hex or asset "
+            "name hex"
+        )
     return "its full unit hex (policy + asset name)"
 
 

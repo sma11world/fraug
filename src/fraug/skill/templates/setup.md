@@ -80,7 +80,7 @@ model is told that it is one. Restart the page or the chat app afterwards.
 | "This run would cost …" | Wait for next month, or the person raises the cap (step 2). |
 | "Couldn't reach the blockchain or IPFS" | Public servers limit requests. Wait a minute and try again. |
 <!-- if collection -->
-| "isn't in the collection" | A fingerprint works only for the active collection. For another NFT use its full unit hex (policy + name). |
+| "That fingerprint isn't in" | For an NFT of another policy, put its policy ID before the fingerprint (`<policy ID> asset1…`), or use its full unit hex (policy + name). |
 <!-- end -->
 <!-- if no_collection -->
 | "This character has no NFT collection yet" | A fingerprint can't be looked up. Use the NFT's full unit hex (policy + name), or save its picture and use that. |

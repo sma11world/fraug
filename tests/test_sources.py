@@ -248,6 +248,44 @@ NEW = "cd" * 28  # another policy
 NAMES = ["4669673031", "4669673032", "4669673033"]
 
 
+def test_a_fingerprint_from_elsewhere_says_how_to_name_it(collection):
+    with pytest.raises(ValueError, match=r"isn't in the active collection .*<policy ID> asset1"):
+        collection.resolve(fingerprint(OTHER_POLICY, OTHER_NAME))
+
+
+@pytest.mark.parametrize("between", [" ", ":", "/", ".", " : "])
+def test_another_policys_nft_by_policy_and_fingerprint(tmp_path, between):
+    other = FakeChain(policy=OTHER_POLICY)
+    source = Collection(
+        tmp_path / "skin",
+        policy=FIRST_POLICY,
+        get_json=other.get_json,
+        get_bytes=other.get_bytes,
+    )
+    asset = source.resolve(f"{OTHER_POLICY}{between}{fingerprint(OTHER_POLICY, NAME_26)}")
+    assert (asset.policy, asset.name_hex) == (OTHER_POLICY, NAME_26)
+    assert (tmp_path / OTHER_POLICY[:8] / "index.json").is_file()  # beside, not in, its own
+    assert not (tmp_path / "skin" / "index.json").exists()
+
+
+def test_the_active_policy_before_a_fingerprint_is_just_the_fingerprint(collection):
+    assert collection.resolve(f"{FIRST_POLICY} {FP_23}").fingerprint == FP_23
+
+
+def test_a_fingerprint_not_in_the_named_policy_is_refused(tmp_path):
+    other = FakeChain(policy=OTHER_POLICY)
+    source = Collection(
+        tmp_path / "skin", policy=FIRST_POLICY, get_json=other.get_json, get_bytes=other.get_bytes
+    )
+    with pytest.raises(ValueError, match="isn't in policy"):
+        source.resolve(f"{OTHER_POLICY} {FP_23}")
+
+
+def test_a_bad_fingerprint_after_a_policy_is_refused(collection):
+    with pytest.raises(ValueError, match="asset"):
+        collection.resolve(f"{OTHER_POLICY} asset1notreal")
+
+
 class FakeKoios:
     def __init__(self, rows=None, fail=None):
         self.rows = (

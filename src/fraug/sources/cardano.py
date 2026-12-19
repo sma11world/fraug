@@ -96,11 +96,33 @@ _BAD_ID = (
     "(policy + asset name), or the asset name hex."
 )
 
+_POLICY_FINGERPRINT = re.compile(r"^([0-9a-f]{56})\s*[\s:/.]\s*(asset1\S+)$")
+
+
+def _not_here(policy: str) -> str:
+    where = f"the active collection ({policy[:6]}…{policy[-4:]})" if policy else "the collection"
+    return (
+        f"That fingerprint isn't in {where}. For an NFT of another policy, put its policy ID "
+        "before the fingerprint (<policy ID> asset1…), or paste its full unit hex."
+    )
+
+
 # A fingerprint is a hash: only a collection's list says which asset it is.
 NO_INDEX = (
     "This character has no NFT collection yet. Add one first with `fraug add-collection`, or "
     "paste the NFT's full unit hex (policy + asset name)."
 )
+
+
+def _with_policy(text: str) -> tuple[str, str] | None:
+    """(policy, fingerprint) for "<policy ID> asset1…" (a space, ":", "/" or "." between),
+    the way to name an NFT of another policy by its fingerprint; None for anything else."""
+    match = _POLICY_FINGERPRINT.match(text.strip().lower())
+    if not match:
+        return None
+    if not _valid_fingerprint(match[2]):
+        raise ValueError(_BAD_ID)
+    return match[1], match[2]
 
 
 def parse_asset_id(text: str, policy: str) -> tuple[str, str]:
@@ -213,6 +235,11 @@ class Collection:
             offset += _PAGE
 
     def resolve(self, text: str) -> Asset:
+        named = _with_policy(text)
+        if named and named[0] != self.policy:
+            return self._elsewhere(*named)
+        if named:
+            text = named[1]
         kind, value = parse_asset_id(text, self.policy)
         if kind == "unit":  # another collection: no index, the chain lookup checks it exists
             policy, name = value[:56], value[56:]
@@ -222,7 +249,26 @@ class Collection:
                 kind == "name" and asset.name_hex == value
             ):
                 return asset
+        if kind == "fingerprint":
+            raise ValueError(_not_here(self.policy))
         raise ValueError("That asset isn't in the collection.")
+
+    def _elsewhere(self, policy: str, fp: str) -> Asset:
+        """An NFT of another policy, found by its fingerprint in that policy's list (read once
+        from Koios, then cached beside this collection's)."""
+        other = Collection(
+            self.cache_dir.parent / policy[:8],
+            policy=policy,
+            get_json=self._get_json,
+            get_bytes=self._get_bytes,
+            retry_waits=self.retry_waits,
+            sleep=self._sleep,
+        )
+        for asset in other.index():
+            if asset.fingerprint == fp:
+                return asset
+        short = f"{policy[:6]}…{policy[-4:]}"
+        raise ValueError(f"That fingerprint isn't in policy {short}. Check both IDs.")
 
     def random(self, rng: random.Random | None = None) -> Asset:
         return (rng or random).choice(self.index())
