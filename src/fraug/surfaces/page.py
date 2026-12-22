@@ -291,7 +291,7 @@ def main() -> None:
     # Stops with "run make init" if there are no local settings yet.
     app = App(studio=Studio.load(ROOT))
     server = make_server(app)
-    print(f"fraug meme machine: http://{HOST}:{PORT}  (Ctrl+C to stop)")
+    print(f"fraug input fraug output: http://{HOST}:{PORT}  (Ctrl+C to stop)")
     try:
         server.serve_forever()
     except KeyboardInterrupt:
