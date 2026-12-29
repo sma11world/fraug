@@ -1,0 +1,6 @@
+schema = 1
+name = "ollie"
+description = "a round blue owl"
+references = ["refs/mascot.png"]
+naming = "fingerprint-only"
+# A mascot: no default_collection, because it has no NFT collection.

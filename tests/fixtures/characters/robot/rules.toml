@@ -1,0 +1,9 @@
+general = "Robot first: riveted tin body, key in the back."
+
+[reasons.rust]
+label = "Rusty"
+fix = "No rust anywhere."
+
+[reasons.other]
+label = "Other"
+fix = ""

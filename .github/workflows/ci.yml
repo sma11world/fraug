@@ -1,0 +1,32 @@
+name: ci
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - run: python -m venv .venv && .venv/bin/pip install -q -e '.[dev]'
+      - run: make lint
+      - run: make test
+      - name: A new character's project passes its own checks
+        run: make test-kit
+      - name: Every gallery file is a real SKIN with a picks entry
+        run: make check-gallery
+      - name: No SKIN is lost, replacements are flagged
+        if: github.event_name == 'pull_request'
+        env:
+          BASE: origin/${{ github.base_ref }}
+        run: .venv/bin/fraug check-gallery --against "$BASE"

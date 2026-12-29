@@ -1,0 +1,16 @@
+policy = "abcdef0123456789abcdef0123456789abcdef0123456789abcdef01"
+figure = "a toy figure from an NFT collection"
+dropped_words = ["tag", "ear"]
+dropped_traits = ["Earring"]
+
+[traits]
+"Laser Eyes" = "Two red lamps for eyes."
+
+[[variants]]
+when_trait = "Antenna"
+options = ["One antenna.", "Two antennae.", "No antenna."]
+
+[source]
+chain = "cardano"
+assets = 42
+added = "2026-12-14"

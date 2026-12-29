@@ -1,0 +1,6 @@
+{
+  "model": "openai/gpt-image-2.5/flare/edit",
+  "price_per_image_usd": 0.04,
+  "tries_per_run": 3,
+  "quality": "medium"
+}

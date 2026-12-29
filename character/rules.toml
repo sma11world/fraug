@@ -1,0 +1,53 @@
+# House rules sent with every PFP, after the pfp prompt.
+general = """Strict house style. Never draw: any tag or label (nothing clipped to the head), any \
+ears (no mouse ears, no animal ears, unless a trait rule below asks for them), any \
+nose (no animal nose, no clown nose), any teeth, any whiskers. Eyes are never doubled \
+and never seen through lenses: any glasses, goggles, visor or VR set has solid, opaque \
+dark lenses, and fraug's own big white eyes sit on top of the head above it. At most \
+one eyewear item. Relaxed pose: arms slim and at the sides, hands away from the face. \
+No fur, hair or wig around fraug's head, and no hood unless a trait rule below asks \
+for one: the frog head's whole outline shows. A figure's hood or costume head becomes \
+patches of its color on fraug's head and body, or simply fraug's green. Traits ending \
+in Head are the figure's face, not a hat: fraug's face replaces it, and it shows only \
+as a small token on top of the head (a smooth cap, patch or prop in its color or pattern), \
+never a badge or icon printed with a face. No animal face, muzzle, snout patch, mouth, \
+mask or visor on or over fraug's face; the whole face from the eyes down stays fraug's \
+green clay, unless a trait rule below gives fraug another skin color. Background: \
+copy the figure's photo backdrop exactly, a plain flat wall of its color, bright and \
+evenly lit like the figure's photo. Never black or dark, no fog, no fuzzy glow or \
+halo of light around the character, no vignette, no rim light; the edges of the character \
+stay crisp against the backdrop."""
+
+# Review chips on the page, in display order: the label on the chip, and the fix each adds
+# to the redo (an empty fix means the note the user types).
+
+[reasons.ears]
+label = "Ears"
+fix = "Absolutely no ears of any kind anywhere: not on the head, not on the hood."
+
+[reasons.muzzle]
+label = "Nose/muzzle"
+fix = """No nose, muzzle, snout or animal face on fraug: the face from the eyes down is plain \
+green clay."""
+
+[reasons.teeth]
+label = "Teeth/whiskers"
+fix = "No teeth and no whiskers at all; the mouth is a closed flat frog mouth."
+
+[reasons.eyes]
+label = "Eyes/lenses"
+fix = """Fraug's two big white eyes appear exactly once, on top of the head; any eyewear has \
+solid opaque lenses and nothing shows through it."""
+
+[reasons.background]
+label = "Glow/background"
+fix = "Flat bright backdrop in the figure's own color; no black, no glow, no fog, no vignette."
+
+[reasons.frog]
+label = "Not frog enough"
+fix = """More frog: fraug's wide flat frog head and long flat mouth, mostly green clay; the \
+figure contributes only its costume."""
+
+[reasons.other]
+label = "Other"
+fix = ""

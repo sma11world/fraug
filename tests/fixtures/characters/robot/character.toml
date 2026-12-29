@@ -1,0 +1,12 @@
+schema = 1
+name = "robo"
+description = "a small tin wind-up robot"
+references = ["refs/robot.png"]
+naming = "fingerprint-only"
+default_collection = "abcdef01"
+plain = "original tin robo"
+accent = "#4a6fa5"
+
+[[quick_notes]]
+label = "More tin"
+text = "Shinier tin, more rivets."
