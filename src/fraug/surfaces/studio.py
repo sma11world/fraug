@@ -10,7 +10,7 @@ Errors, each with a message meant for the person:
     CapReached        this month's cap would be passed
     ModelFailed       the image model failed (its own words follow)
     ChainUnreachable  Koios or IPFS didn't answer
-    NotConfigured     no NFT collection to look things up in
+    NotConfigured     no pfp collection to look things up in
 """
 
 from __future__ import annotations
@@ -100,7 +100,7 @@ class ChainUnreachable(Exception):
 
 
 class NotConfigured(Exception):
-    """There is no NFT collection to look things up in."""
+    """There is no pfp collection to look things up in."""
 
 
 class Studio:
@@ -198,9 +198,9 @@ class Studio:
 
     # --- adding (free) -----------------------------------------------------------------
     def add_nft(self, text: str | None = None, *, random: bool = False) -> str:
-        """An NFT by any ID form (or a random one of the collection). Free lookup."""
+        """A pfp by any ID form (or a random one of the collection). Free lookup."""
         if self.collection is None:
-            raise NotConfigured("No NFT collection configured.")
+            raise NotConfigured("No pfp collection configured.")
         try:
             if random:
                 subject = sources.random_nft(self.collection, character=self.character)
@@ -214,7 +214,7 @@ class Studio:
 
     def add_upload(self, data: bytes, filename: str, *, reuse: bool = False) -> str:
         """Any picture to make a SKIN of (stays local, never in the gallery). With reuse, the
-        same picture opens the item it made before, as an NFT does."""
+        same picture opens the item it made before, as a pfp does."""
         if reuse and (earlier := self.library.find_upload(data)):
             return earlier
         return self.engine.add(sources.upload(data), filename=filename, today=date.today())
@@ -313,14 +313,14 @@ class Studio:
 
     def gallery_for(self, meta: dict) -> Gallery | None:
         """Where this SKIN is shared: the gallery of its collection, if it's one of the
-        character's. None for other NFTs and uploads, which stay on this machine."""
+        character's. None for other pfps and uploads, which stay on this machine."""
         if meta.get("source") == "upload":
             return None
         own = sources.collection_of(meta.get("unit"), self.character)
         return Gallery.at(own.slug, self.root) if own else None
 
     def shared_skin(self, meta: dict) -> Path | None:
-        """The SKIN of this NFT in its collection's shared gallery."""
+        """The SKIN of this pfp in its collection's shared gallery."""
         gallery = self.gallery_for(meta)
         return gallery.picture(meta["fingerprint"]) if gallery else None
 

@@ -80,12 +80,12 @@ model is told that it is one. Restart the page or the chat app afterwards.
 | "This run would cost …" | Wait for next month, or the person raises the cap (step 2). |
 | "Couldn't reach the blockchain or IPFS" | Public servers limit requests. Wait a minute and try again. |
 <!-- if collection -->
-| "That fingerprint isn't in" | For an NFT of another policy, put its policy ID before the fingerprint (`<policy ID> asset1…`), or use its full unit hex (policy + name). |
+| "That fingerprint isn't in" | For a pfp of another policy, put its policy ID before the fingerprint (`<policy ID> asset1…`), or use its full unit hex (policy + name). |
 <!-- end -->
 <!-- if no_collection -->
-| "This character has no NFT collection yet" | A fingerprint can't be looked up. Use the NFT's full unit hex (policy + name), or save its picture and use that. |
+| "This character has no pfp collection yet" | A fingerprint can't be looked up. Use the pfp's full unit hex (policy + name), or save its picture and use that. |
 <!-- end -->
-| "has no image metadata on-chain" | Save the NFT's picture and use that instead. |
+| "has no image metadata on-chain" | Save the pfp's picture and use that instead. |
 | "has an approved SKIN, which is locked" | The person presses **Unlock to edit** on the page. |
 | `character/` can't be used | `.venv/bin/fraug check-character` names each problem. |
 | "Requests must come from the fraug page" | Use http://127.0.0.1:8765 itself. Other sites can't spend through it. |

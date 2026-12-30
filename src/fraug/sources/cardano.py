@@ -1,9 +1,9 @@
-"""NFT collections on Cardano: asset IDs, the index, and NFT images.
+"""pfp collections on Cardano: asset IDs, the index, and pfp images.
 
 The character's collections live in character/collections/<slug>/ (fraug.sources.registry);
 every lookup here is given the policy it works on.
 
-Any other Cardano NFT works too when given by its full unit hex (policy + name): it is looked up
+Any other Cardano pfp works too when given by its full unit hex (policy + name): it is looked up
 the same way but never indexed, never picked at random and never goes in the shared gallery.
 
 Reads public data only (Koios API + IPFS gateways), never signs or sends anything on-chain.
@@ -102,21 +102,21 @@ _POLICY_FINGERPRINT = re.compile(r"^([0-9a-f]{56})\s*[\s:/.]\s*(asset1\S+)$")
 def _not_here(policy: str) -> str:
     where = f"the active collection ({policy[:6]}…{policy[-4:]})" if policy else "the collection"
     return (
-        f"That fingerprint isn't in {where}. For an NFT of another policy, put its policy ID "
+        f"That fingerprint isn't in {where}. For a pfp of another policy, put its policy ID "
         "before the fingerprint (<policy ID> asset1…), or paste its full unit hex."
     )
 
 
 # A fingerprint is a hash: only a collection's list says which asset it is.
 NO_INDEX = (
-    "This character has no NFT collection yet. Add one first with `fraug add-collection`, or "
-    "paste the NFT's full unit hex (policy + asset name)."
+    "This character has no pfp collection yet. Add one first with `fraug add-collection`, or "
+    "paste the pfp's full unit hex (policy + asset name)."
 )
 
 
 def _with_policy(text: str) -> tuple[str, str] | None:
     """(policy, fingerprint) for "<policy ID> asset1…" (a space, ":", "/" or "." between),
-    the way to name an NFT of another policy by its fingerprint; None for anything else."""
+    the way to name a pfp of another policy by its fingerprint; None for anything else."""
     match = _POLICY_FINGERPRINT.match(text.strip().lower())
     if not match:
         return None
@@ -210,7 +210,7 @@ class Asset:
 
 
 class Collection:
-    """One policy's NFTs. With policy "" it's no collection: it only looks up full unit hexes."""
+    """One policy's pfps. With policy "" it's no collection: it only looks up full unit hexes."""
 
     def __init__(
         self,
@@ -302,7 +302,7 @@ class Collection:
         raise ValueError("That asset isn't in the collection.")
 
     def _elsewhere(self, policy: str, fp: str) -> Asset:
-        """An NFT of another policy, found by its fingerprint in that policy's list (read once
+        """A pfp of another policy, found by its fingerprint in that policy's list (read once
         from Koios, then cached beside this collection's)."""
         other = Collection(
             self.cache_dir.parent / policy[:8],
@@ -327,7 +327,7 @@ class Collection:
         ).exists()
 
     def fetch(self, asset: Asset) -> tuple[bytes, list[str]]:
-        """The NFT's image bytes and trait list, downloaded once then cached."""
+        """The pfp's image bytes and trait list, downloaded once then cached."""
         image_path = self.cache_dir / f"{asset.fingerprint}.png"
         meta_path = self.cache_dir / f"{asset.fingerprint}.json"
         if image_path.exists() and meta_path.exists():
@@ -356,13 +356,13 @@ class Collection:
                     return self._get_bytes(gateway + cid)
                 except Exception as error:  # noqa: BLE001 - try the next gateway
                     errors.append(f"{gateway.split('/')[2]}: {str(error)[:80]}")
-        raise RuntimeError("Couldn't download the NFT image. " + "; ".join(errors[-6:]))
+        raise RuntimeError("Couldn't download the pfp image. " + "; ".join(errors[-6:]))
 
     def _download_url(self, url: str) -> bytes:
         try:
             return self._get_bytes(url)
         except Exception as error:  # noqa: BLE001 - say where it failed
-            raise RuntimeError(f"Couldn't download the NFT image: {str(error)[:120]}") from error
+            raise RuntimeError(f"Couldn't download the pfp image: {str(error)[:120]}") from error
 
     def _koios(self, url: str, **kwargs):
         """Koios call that waits and retries when rate-limited."""

@@ -1,6 +1,6 @@
 # <<name>>
 
-<<name>> is <<description>>. This project turns any picture or NFT into <<name>>, as a profile
+<<name>> is <<description>>. This project turns any picture or pfp into <<name>>, as a profile
 picture or in a meme, on your own computer with your own [fal.ai](https://fal.ai) account.
 
 ## Start

@@ -28,7 +28,7 @@ def _collection(slug: str, rules: CollectionRules) -> list[str]:
     else:
         lines += ["No trait rules yet: they are taught (`contributing.md`).", ""]
     for variant in rules.variants:
-        lines += [f"**{variant.when_trait}** varies: each NFT always gets the same one of", ""]
+        lines += [f"**{variant.when_trait}** varies: each pfp always gets the same one of", ""]
         lines += [*(f"- {option}" for option in variant.options), ""]
     return lines
 
@@ -60,7 +60,7 @@ def rules_markdown(character: Character) -> str:
         "## The whole prompt",
         "",
         f"The first {'image is' if count == 1 else f'{count} images are'} {pictures}; the last is "
-        "the NFT or picture.",
+        "the pfp or picture.",
         "",
         "```text",
         build_mutation_prompt(

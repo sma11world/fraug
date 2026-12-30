@@ -1,6 +1,6 @@
 """What people approved and rejected, by trait, for one collection.
 
-Each NFT counts once per trait: its first run under the trait's rule in force. So a trait's
+Each pfp counts once per trait: its first run under the trait's rule in force. So a trait's
 record starts again when its rule changes, which is how you see whether the new rule works.
 Claude's prescreen verdicts are never counted.
 """
@@ -149,7 +149,7 @@ def _runs(library: Library, item: str, meta: dict) -> list[_Run]:
 def skins(
     library: Library, character: Character, rules: CollectionRules
 ) -> Iterator[tuple[str, dict]]:
-    """(item, meta) of this collection's SKINs, newest first. Never other NFTs or uploads."""
+    """(item, meta) of this collection's SKINs, newest first. Never other pfps or uploads."""
     for item in sorted(library.list_memes(), reverse=True):
         meta = library.meta(item)
         if meta["kind"] != "skin" or meta.get("source") == "upload":
@@ -235,7 +235,7 @@ def report(found: list[TraitRecord], slug: str) -> str:
     lines = [
         "# Rules report (made by `fraug rules`; don't edit by hand)",
         "",
-        f"Collection {slug}: **{rate:.0%}** of first tries failed. Each trait counts NFTs made "
+        f"Collection {slug}: **{rate:.0%}** of first tries failed. Each trait counts pfps made "
         "under its rule in force.",
         "",
         "## Traits that need a rule, or a better one",

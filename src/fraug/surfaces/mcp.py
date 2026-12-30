@@ -11,11 +11,11 @@ Tools (call init first: the others refuse until it has run in this session):
     init()                              setup steps, what each tool does and costs, how to keep
                                         a try, and what this tool is
     make_skin(asset? | image_path?, note?)
-                                        a SKIN of any Cardano NFT (asset1…, unit hex or name hex)
+                                        a SKIN of any Cardano pfp (asset1…, unit hex or name hex)
                                         or of a picture file; an approved or shared SKIN
                                         comes back free
     regen_skin(asset? | image_path?, note?)
-                                        a fresh try for that NFT or picture
+                                        a fresh try for that pfp or picture
     fraugify_meme(image_path, asset?, note?)
                                         every person in the meme becomes the character: the
                                         asset's SKIN (yours or the shared one), else its
@@ -73,7 +73,7 @@ def such_as(character: Character, prefix: str) -> str:
 
 def about(character: Character) -> str:
     """One line on what this tool makes."""
-    return f"fraug turns NFTs and memes into {character.plural}: {character.description}."
+    return f"fraug turns pfps and memes into {character.plural}: {character.description}."
 
 
 def instructions(character: Character) -> str:
@@ -81,7 +81,7 @@ def instructions(character: Character) -> str:
     return (
         f"{about(character)} Call init first and show the user what it says: the other tools "
         f"refuse until it has run. make_skin makes {one} profile picture (SKIN) from any "
-        "Cardano NFT or a picture file; regen_skin makes a new try with a note"
+        "Cardano pfp or a picture file; regen_skin makes a new try with a note"
         f"{such_as(character, ' such as ')}; fraugify_meme puts {many} in place of a meme's "
         "people. Every image is paid from the user's own fal account under their monthly cap: "
         "say what a call costs before making several, and check spend() when unsure."
@@ -96,7 +96,7 @@ def note_schema(character: Character) -> dict:
 
 
 def ids(character: Character) -> str:
-    """What names an NFT. A fingerprint or a name is looked up in a collection's list."""
+    """What names a pfp. A fingerprint or a name is looked up in a collection's list."""
     if character.collections:
         return (
             "asset1… fingerprint (for another policy: <policy ID> asset1…), unit hex or asset "
@@ -107,13 +107,13 @@ def ids(character: Character) -> str:
 
 _PICTURE = {
     "type": "string",
-    "description": "Path of a picture file (PNG, JPEG, WebP or GIF), instead of an NFT",
+    "description": "Path of a picture file (PNG, JPEG, WebP or GIF), instead of a pfp",
 }
 
 
 def tool_list(character: Character) -> list[dict]:
     one, plain, note = character.one, character.plain, note_schema(character)
-    asset = {"type": "string", "description": f"Any Cardano NFT: {ids(character)}"}
+    asset = {"type": "string", "description": f"Any Cardano pfp: {ids(character)}"}
     shared, yours = (
         ("approved or shared SKIN", " (yours or in the shared gallery)")
         if character.collections
@@ -133,14 +133,14 @@ def tool_list(character: Character) -> list[dict]:
         },
         {
             "name": "make_skin",
-            "description": f"Make {one} SKIN (profile picture) of any Cardano NFT, or of a "
+            "description": f"Make {one} SKIN (profile picture) of any Cardano pfp, or of a "
             "picture file: give asset or image_path, not both. Costs one image unless it "
             f"already has an {shared}, which is returned free.",
             "inputSchema": skin_input,
         },
         {
             "name": "regen_skin",
-            "description": "Make a fresh SKIN try for an NFT or picture file (one image), "
+            "description": "Make a fresh SKIN try for a pfp or picture file (one image), "
             "optionally with a note.",
             "inputSchema": skin_input,
         },
@@ -154,7 +154,7 @@ def tool_list(character: Character) -> list[dict]:
                 "type": "object",
                 "properties": {
                     "image_path": {"type": "string", "description": "Path of the meme image file"},
-                    "asset": {**asset, "description": "Optional NFT whose SKIN to use"},
+                    "asset": {**asset, "description": "Optional pfp whose SKIN to use"},
                     "note": note,
                 },
                 "required": ["image_path"],
@@ -196,13 +196,13 @@ def about_tool(character: Character, policy: str) -> str:
     if policy:
         collection = f"""\
 Its collection now: Cardano policy {short(policy)}. SKINs of that collection can be shared in
-  the public gallery. Any other Cardano NFT, or a picture file, gets a SKIN too: those stay on
+  the public gallery. Any other Cardano pfp, or a picture file, gets a SKIN too: those stay on
   your machine. Add a collection with `fraug add-collection` in a terminal, switch with
   `fraug use-collection <slug>`."""
     else:
         collection = """\
-Any Cardano NFT, by its full unit hex, or any picture file gets a SKIN. They stay on your
-  machine: this character has no NFT collection, so there is no shared gallery. The project's
+Any Cardano pfp, by its full unit hex, or any picture file gets a SKIN. They stay on your
+  machine: this character has no pfp collection, so there is no shared gallery. The project's
   owner can add one with `fraug add-collection` in a terminal."""
     return f"""About this tool:
 - fraug is open source{where}.
@@ -233,7 +233,7 @@ def guide(character: Character, price: float, tries: int) -> str:
         which, free, theirs = f"{ids(character)}, or of a picture file", "you approved one", ""
         kept = ", and locks it so\nmake_skin returns it free."
     return f"""Tools (each picture costs ${price:.2f} from your fal account):
-- make_skin(asset or image_path, note?): {one} SKIN (profile picture) of any Cardano NFT, from
+- make_skin(asset or image_path, note?): {one} SKIN (profile picture) of any Cardano pfp, from
   {which}. 1 picture; free if
   {free}.
 - regen_skin(asset or image_path, note?): a fresh try, steered by a
@@ -323,12 +323,12 @@ class Tools:
         return self._call(self.studio.add_nft, asset.strip())
 
     def _skin_item(self, asset: str, image_path: str) -> tuple[str, str]:
-        """(item, what to call it) for exactly one of an NFT or a picture file."""
+        """(item, what to call it) for exactly one of a pfp or a picture file."""
         if bool(asset.strip()) == bool(image_path.strip()):
-            raise ToolError("Give asset (an NFT ID) or image_path (a picture file), not both.")
+            raise ToolError("Give asset (a pfp ID) or image_path (a picture file), not both.")
         if asset.strip():
             item = self._item(asset)
-            return item, self.studio.library.meta(item).get("fingerprint") or "that NFT"
+            return item, self.studio.library.meta(item).get("fingerprint") or "that pfp"
         path = self._picture(image_path)
         item = self._call(self.studio.add_upload, path.read_bytes(), path.name, reuse=True)
         return item, path.name

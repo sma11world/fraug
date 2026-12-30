@@ -69,7 +69,7 @@ class Templates:
 
 @dataclass(frozen=True)
 class Variant:
-    """Per-NFT variety: when an NFT has `when_trait`, one option, picked by a stable hash."""
+    """Per-pfp variety: when a pfp has `when_trait`, one option, picked by a stable hash."""
 
     when_trait: str
     options: tuple[str, ...]
@@ -108,14 +108,14 @@ class CollectionRules:
         return [self.traits[t] for t in traits if t in self.traits]
 
     def variant_rules(self, traits: Sequence[str], seed: str) -> list[str]:
-        """Stable across redos of one NFT (same seed), mixed across the collection."""
+        """Stable across redos of one pfp (same seed), mixed across the collection."""
         if not seed:
             return []
         digest = int(hashlib.sha256(seed.encode()).hexdigest(), 16)
         return [v.options[digest % len(v.options)] for v in self.variants if v.when_trait in traits]
 
 
-# The rules of a character with no NFT collection: none. Its own general rules still apply.
+# The rules of a character with no pfp collection: none. Its own general rules still apply.
 NO_COLLECTION = CollectionRules(
     slug="",
     policy="",
@@ -174,7 +174,7 @@ class SkillWords:
 
     @property
     def examples(self) -> tuple[Path, ...]:
-        """<key>-bad.webp and <key>-good.webp: the same NFT, rejected then approved."""
+        """<key>-bad.webp and <key>-good.webp: the same pfp, rejected then approved."""
         return tuple(sorted((self.folder / "examples").glob("*.webp")))
 
 

@@ -29,7 +29,7 @@ class Answers:
     description: str
     pictures: tuple[Path, ...]
     home: str = ""
-    collection: tuple[Entry, list[dict]] | None = None  # its NFTs, already looked up
+    collection: tuple[Entry, list[dict]] | None = None  # its pfps, already looked up
 
 
 def check_name(text: str) -> str:

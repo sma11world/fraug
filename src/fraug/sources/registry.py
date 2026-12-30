@@ -1,4 +1,4 @@
-"""The character's NFT collections, and the one controlled way to add one.
+"""The character's pfp collections, and the one controlled way to add one.
 
     make add-collection                       # step by step, asks for the policy ID only
     make add-collection POLICY=<hex> YES=1    # same checks, no prompts (ACTIVATE=1 to switch)
@@ -47,11 +47,11 @@ class StepError(ValueError):
 
 
 class NoCollection(StepError):
-    """The character has no NFT collection, which is fine: a mascot needs none."""
+    """The character has no pfp collection, which is fine: a mascot needs none."""
 
     def __init__(self):
         super().__init__(
-            "This character has no NFT collection yet. Add one with `fraug add-collection`."
+            "This character has no pfp collection yet. Add one with `fraug add-collection`."
         )
 
 
@@ -70,7 +70,7 @@ class Entry:
         return f"{self.policy[:6]}…{self.policy[-4:]}"
 
     def cache_dir(self, root: Path) -> Path:
-        """Local chain cache: the index and each NFT's image and traits (re-downloadable)."""
+        """Local chain cache: the index and each pfp's image and traits (re-downloadable)."""
         return Path(root) / "data" / "sources" / self.slug
 
     def all_traits(self, root: Path) -> dict[str, list[str]]:
@@ -153,7 +153,7 @@ def active(root: Path = ROOT) -> Entry:
 
 def make_active_collection(root: Path = ROOT):
     """The real network-backed cardano.Collection for the active entry. For a character without
-    a collection it belongs to none: it reads any NFT by its full unit hex."""
+    a collection it belongs to none: it reads any pfp by its full unit hex."""
     from fraug.sources.cardano import make_collection
 
     try:

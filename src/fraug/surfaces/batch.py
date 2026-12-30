@@ -1,4 +1,4 @@
-"""PAID: make fraug SKINs for random NFTs in the collection that don't have one yet.
+"""PAID: make fraug SKINs for random pfps in the collection that don't have one yet.
 
     make batch N=100 [WORKERS=4]   # N random assets x 3 tries, several at once; stops at the cap
 
@@ -46,7 +46,7 @@ def batch_skins(
     skip: set[str] = frozenset(),
     report=lambda result: None,
 ) -> list[BatchResult]:
-    """SKINs for `count` NFTs that have none yet, `workers` at a time.
+    """SKINs for `count` pfps that have none yet, `workers` at a time.
 
     Stops starting new assets once the monthly cap is reached; runs already in flight finish.
     """
@@ -107,7 +107,7 @@ def prefetch(
     sleep=time.sleep,
     report=print,
 ) -> int:
-    """Download NFT images + traits for up to `count` NFTs without a SKIN yet, one at a
+    """Download pfp images + traits for up to `count` pfps without a SKIN yet, one at a
     time with a pause between, so the public servers don't rate-limit us. Free."""
     done = {library.meta(i).get("fingerprint") for i in library.list_memes()}
     todo = [
@@ -194,17 +194,17 @@ def main() -> None:
         help="fresh run for every unapproved SKIN in review (approved ones are never touched)",
     )
     parser.add_argument("--workers", type=int, help="runs at the same time (default: make init)")
-    parser.add_argument("--tries", type=int, help="tries per NFT (default: from config)")
+    parser.add_argument("--tries", type=int, help="tries per pfp (default: from config)")
     parser.add_argument(
-        "--prefetch", action="store_true", help="free: slowly download images for COUNT NFTs"
+        "--prefetch", action="store_true", help="free: slowly download images for COUNT pfps"
     )
     parser.add_argument(
-        "--cached-only", action="store_true", help="only NFTs whose image is downloaded"
+        "--cached-only", action="store_true", help="only pfps whose image is downloaded"
     )
     parser.add_argument(
         "--pilot",
         action="store_true",
-        help="70%% of picks from NFTs with playbook trouble traits",
+        help="70%% of picks from pfps with playbook trouble traits",
     )
     args = parser.parse_args()
 
@@ -213,7 +213,7 @@ def main() -> None:
     if not args.rerun_pending:
         try:
             active(ROOT)
-        except StepError as error:  # e.g. a character with no collection to take NFTs from
+        except StepError as error:  # e.g. a character with no collection to take pfps from
             sys.exit(f"fraug batch: {error}")
     engine = Engine.load(ROOT)  # stops with "run make init" if there are no settings yet
     if args.workers is None:

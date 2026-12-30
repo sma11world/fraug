@@ -136,7 +136,7 @@ better to propose it to fraug.
 | `prompts.toml` | What the image model is told (below) |
 | `rules.toml` `general` | The rules sent with every profile picture |
 | `rules.toml` `[reasons.<key>]` | The REVIEW tab's "why" buttons: `label`, and the `fix` a redo gets |
-| `collections/<slug>/` | One NFT collection: its rules, gallery and picks |
+| `collections/<slug>/` | One pfp collection: its rules, gallery and picks |
 | `character.toml` `default_collection` | The one used first; `add-collection` writes it |
 | `character.toml` `[skill]`, `skill/` | The [chat skill](skill.md)'s name, address and extra words |
 | `tests/` | Tests about this character only; `make test` runs them too |

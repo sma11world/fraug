@@ -746,9 +746,9 @@ def test_without_a_collection_only_a_full_unit_hex_is_looked_up(tmp_path, chain,
     assert rules_for(subject, mascot) is mascot.collection
     assert kind_of({"unit": subject.unit}, mascot) == "nft"
     for text in (FP_23, NAME_23):
-        with pytest.raises(ValueError, match="no NFT collection yet.*full unit hex"):
+        with pytest.raises(ValueError, match="no pfp collection yet.*full unit hex"):
             nft(text, nowhere, character=mascot)
-    with pytest.raises(ValueError, match="no NFT collection yet"):
+    with pytest.raises(ValueError, match="no pfp collection yet"):
         random_nft(nowhere, character=mascot)
     assert not any(url.endswith("/policy_asset_list") for url in chain.json_calls)
 
@@ -758,7 +758,7 @@ def test_the_registry_of_a_character_without_a_collection_is_empty(mascots_root)
     assert registry.load_all(mascots_root) == []
     assert registry.make_active_collection(mascots_root).policy == ""
     assert active_collection(character, mascots_root) is character.collection
-    assert "no NFT collection yet" in registry.describe(mascots_root)
+    assert "no pfp collection yet" in registry.describe(mascots_root)
     with pytest.raises(registry.NoCollection, match="fraug add-collection"):
         registry.active(mascots_root)
 

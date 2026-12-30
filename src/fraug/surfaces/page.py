@@ -5,7 +5,7 @@
     GET  /api/character             the character's words and colour (from character/)
     POST /api/memes                 raw image body, X-Filename header -> {"id"}
     POST /api/balance               {"usd"} -> the fal credit balance as of now
-    POST /api/nfts               {"id"} or {"random": true} -> NFT item (free lookup)
+    POST /api/nfts               {"id"} or {"random": true} -> pfp item (free lookup)
     POST /api/skins              raw image bytes -> SKIN item from any picture (stays local)
     GET  /teach, /api/teach         each trait's record, rule, proposal, guide and pictures
     POST /api/teach/preview         {"trait", "text"} -> the prompt under that rule (free)

@@ -56,7 +56,7 @@ def new_character(
             return ""
         found, from_unit = read_policy(text)
         if from_unit:
-            raise KitError(f"That's one NFT's ID. Its policy ID is {found}: give that.")
+            raise KitError(f"That's one pfp's ID. Its policy ID is {found}: give that.")
         return found
 
     scripted = bool(args.name and args.description and args.picture)
@@ -71,7 +71,7 @@ def new_character(
         pictures = answer(args.picture, "1 to 4 pictures of it (type or drag paths): ", dragged)
         policy_id = answer(
             args.policy,
-            "Policy ID of its Cardano NFTs (Enter: none yet): ",
+            "Policy ID of its Cardano pfps (Enter: none yet): ",
             policy,
             needed=False,
         )
@@ -117,7 +117,7 @@ def summary(dest: Path, name: str, description: str, pictures, home: str, collec
     return (
         f"\nName:      {name}, {description}\n"
         f"Pictures:  {', '.join(p.name for p in pictures)} (copied)\n"
-        f"NFTs:      {nfts}\n"
+        f"pfps:      {nfts}\n"
         f"Published: {home or 'not yet'}\n"
         f"Writes:    {dest}, a new git project with the engine and this character\n"
     )
@@ -173,7 +173,7 @@ def main(argv: list[str] | None = None, *, root: Path = ROOT) -> int:
     make.add_argument(
         "--picture", action="append", metavar="FILE", help="PNG, JPEG or WebP; up to 4 times"
     )
-    make.add_argument("--policy", help="the Cardano policy ID of its NFTs (can be added later)")
+    make.add_argument("--policy", help="the Cardano policy ID of its pfps (can be added later)")
     make.add_argument("--home", metavar="URL", help="where you'll publish the project")
     make.add_argument("--yes", action="store_true", help="don't ask before writing")
     newer = sub.add_parser("update", help="this project's engine becomes another version's")

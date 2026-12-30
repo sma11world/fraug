@@ -78,8 +78,8 @@ def fill(template: str, values: dict[str, str], parts: dict[str, object]) -> str
     return text
 
 
-# Short phrases that depend on having an NFT collection. A fingerprint is looked up in a
-# collection's list; without one only a full unit hex names an NFT, and nothing is shared.
+# Short phrases that depend on having a pfp collection. A fingerprint is looked up in a
+# collection's list; without one only a full unit hex names a pfp, and nothing is shared.
 _WITH_COLLECTION = {
     "nft_id": "an asset1 fingerprint or unit hex",
     "asset": "asset1…",

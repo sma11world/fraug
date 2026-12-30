@@ -19,7 +19,7 @@ check-init:
 check-character:
 	$(PY) -m fraug check-character $(or $(DIR),character)
 
-# Free, read-only chain lookup: add an NFT collection, step by step (asks only for the policy ID).
+# Free, read-only chain lookup: add a pfp collection, step by step (asks only for the policy ID).
 # Scripted: make add-collection POLICY=<hex> YES=1 [ACTIVATE=1]
 add-collection:
 	$(PY) -m fraug add-collection $(if $(POLICY),--policy $(POLICY)) $(if $(YES),--yes) $(if $(ACTIVATE),--activate)
@@ -54,7 +54,7 @@ mcp:
 bakeoff:
 	$(PY) -m fraug bakeoff $(ARGS)
 
-# PAID: SKINs for N random NFTs without one yet; stops at your monthly cap (make init).
+# PAID: SKINs for N random pfps without one yet; stops at your monthly cap (make init).
 batch:
 	$(PY) -m fraug batch $(N) $(if $(WORKERS),--workers $(WORKERS))
 

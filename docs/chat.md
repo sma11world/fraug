@@ -24,13 +24,13 @@ paste your fal key into the chat; `make init` asks for it with hidden input.
 | Tool | Cost | What it does |
 |---|---|---|
 | `init()` | free | Call first: fal setup steps, the tools and their cost, how to keep a try |
-| `make_skin(asset or image_path, note?)` | 1 picture, free if approved or shared | A SKIN of any Cardano NFT or of a picture file |
+| `make_skin(asset or image_path, note?)` | 1 picture, free if approved or shared | A SKIN of any Cardano pfp or of a picture file |
 | `regen_skin(asset or image_path, note?)` | 1 picture | A fresh try, with an optional note |
 | `fraugify_meme(image_path, asset?, note?)` | tries per run (3) | Every person becomes the asset's SKIN if there is one, else the plain character |
 | `spend()` | free | This month's spend, cap and what's left |
 
-An NFT is named by its full unit hex (policy + name). In the active
-[collection](collections.md), its `asset1…` fingerprint or name hex works too. SKINs of other NFTs
+A pfp is named by its full unit hex (policy + name). In the active
+[collection](collections.md), its `asset1…` fingerprint or name hex works too. SKINs of other pfps
 and of pictures stay on your machine, never in a gallery. New tries land in `library/` like the
 page's; approve keepers on the REVIEW tab.
 

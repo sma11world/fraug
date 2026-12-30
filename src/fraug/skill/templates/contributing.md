@@ -24,7 +24,7 @@ Only SKINs of {name}'s own collections are shared. `.venv/bin/fraug collections`
 
 1. The person approves on the page. That writes `gallery/<fingerprint>.webp` and an entry in
    `picks/approved.json`, both in `character/collections/<slug>/`. If the gallery already has a
-   SKIN of that NFT made elsewhere, the page shows both and asks.
+   SKIN of that pfp made elsewhere, the page shows both and asks.
    `.venv/bin/fraug gallery` finishes anything that was interrupted.
 2. `.venv/bin/fraug check-gallery` must say `gallery OK`.
 3. On a new branch, commit only that folder's `gallery/` and `picks/`. Never commit `.env`,
@@ -38,9 +38,9 @@ A shared SKIN is never deleted. Replacing one needs a reason.
 
 ## Make many at once
 
-`.venv/bin/fraug batch 20` makes SKINs for 20 NFTs of the active collection that don't have one.
+`.venv/bin/fraug batch 20` makes SKINs for 20 pfps of the active collection that don't have one.
 **It's paid:** give the estimate and ask first. It stops at the monthly cap. Adding `--prefetch`
-makes nothing and only downloads the NFT pictures, slowly and free.
+makes nothing and only downloads the pfp pictures, slowly and free.
 
 ## Teach a trait
 

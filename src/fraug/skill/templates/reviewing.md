@@ -40,7 +40,7 @@ at a wrong pass.
 
 ### Example pairs
 
-`../assets/examples/` has pairs of the same NFT: `<key>-bad.webp` was rejected,
+`../assets/examples/` has pairs of the same pfp: `<key>-bad.webp` was rejected,
 `<key>-good.webp` approved. Look at them before your first verdict.
 <!-- end -->
 

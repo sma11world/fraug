@@ -5,7 +5,7 @@ so far. See them at **[sma11world.github.io/fraug-skin](https://sma11world.githu
 
 <img src="character/refs/fraug-original.png" width="320" alt="fraug, a green clay frog with big white eyes">
 
-- **SKINs**: a fraug that absorbed one NFT figure, one per NFT, in
+- **SKINs**: a fraug that absorbed one pfp figure, one per pfp, in
   [the gallery](character/collections/e97a1fdf/gallery/) as `<asset1 fingerprint>.webp`
   (1024x1024).
 - **Meme mode**: drop in a meme and get it back with fraugs in place of its people.

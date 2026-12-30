@@ -230,7 +230,7 @@ def test_the_skill_file_is_short_and_valid(published, shared, robot):
         assert list(lines) == ["name", "description"] and lines["name"] == name
         description = json.loads(lines["description"])
         assert len(description) <= 1024
-        for word in ("profile picture", "meme", "NFT", "uploads a picture"):
+        for word in ("profile picture", "meme", "pfp", "uploads a picture"):
             assert word in description, word
         assert len(text.splitlines()) <= 120
         assert body.index("## 2. Make it") < body.index("references/reviewing.md")

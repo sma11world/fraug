@@ -1,4 +1,4 @@
-"""Where a figure comes from: the character's NFT collections, other Cardano NFTs and uploads.
+"""Where a figure comes from: the character's pfp collections, other Cardano pfps and uploads.
 
     cardano.py    asset IDs, fingerprints, Koios and IPFS reads (read-only), a collection's index
     registry.py   the collections, the active one, and `make add-collection`
@@ -72,7 +72,7 @@ def upload(data: bytes) -> Subject:
 
 def rules_for(subject: Subject | dict, character: Character) -> CollectionRules:
     """The rules to draw it with: its own collection's, else the default collection's (other
-    NFTs and uploads). Also takes a library item's meta, which has `unit` and maybe `source`."""
+    pfps and uploads). Also takes a library item's meta, which has `unit` and maybe `source`."""
     if isinstance(subject, dict):
         unit = None if subject.get("source") == "upload" else subject.get("unit")
     else:
@@ -82,7 +82,7 @@ def rules_for(subject: Subject | dict, character: Character) -> CollectionRules:
 
 def kind_of(meta: dict, character: Character) -> Kind:
     """Where a library item's figure came from: one of the character's collections, another
-    NFT, or an upload. (A Subject knows its kind; a stored item is asked here.)"""
+    pfp, or an upload. (A Subject knows its kind; a stored item is asked here.)"""
     if meta.get("source") == "upload":
         return "upload"
     return "collection" if collection_of(meta.get("unit"), character) else "nft"

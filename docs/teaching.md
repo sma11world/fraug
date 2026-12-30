@@ -5,8 +5,8 @@ for it. Teaching is that loop, at http://127.0.0.1:8765/teach (`make run`, then 
 
 1. **Review as usual.** In REVIEW, tick why a SKIN is wrong or type a note. Both are kept as
    evidence, as are the approvals.
-2. **See what needs a rule.** A trait is listed when at least 5 of its NFTs were judged, 20% or
-   more failed, and that's at least 1.5 times the collection's own rate. Each NFT counts once, by
+2. **See what needs a rule.** A trait is listed when at least 5 of its pfps were judged, 20% or
+   more failed, and that's at least 1.5 times the collection's own rate. Each pfp counts once, by
    its first try under the current rule.
 3. **Write the rule**, with the rejected and approved pictures beside it. **Preview prompt** shows
    exactly what would be sent. **Save rule** writes one line in that collection's

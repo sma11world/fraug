@@ -1,6 +1,6 @@
 # {skill}
 
-A skill that lets Claude turn any picture or NFT into a **{name}**: {description}. Ask for a
+A skill that lets Claude turn any picture or pfp into a **{name}**: {description}. Ask for a
 profile picture, or drop in a meme and get it back with {names} in place of its people.
 
 ![{name}](assets/{picture})
@@ -38,7 +38,7 @@ because the tool and your key stay on your computer.
 - **Your key never goes through Claude.** You type it into your own terminal. A monthly cap you
   choose is checked before every paid picture.
 <!-- if collection -->
-- **SKINs that exist are free.** If someone already shared one for your NFT, you get that.
+- **SKINs that exist are free.** If someone already shared one for your pfp, you get that.
 <!-- end -->
 - **You decide what's kept.** Claude never approves a picture for you.
 <!-- if about -->

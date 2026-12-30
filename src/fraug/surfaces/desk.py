@@ -37,7 +37,7 @@ class Desk:
         self.balance_file = Path(ledger).parent / "balance.json"
         # The repo this library belongs to, where approved SKINs go (so a test's go in its own).
         self.root = studio.root
-        # SKINs of other NFTs and uploads (local only, never in the gallery).
+        # SKINs of other pfps and uploads (local only, never in the gallery).
         self.mine_out = self.root / "collection" / "mine"
 
     def file_url(self, path: Path) -> str:
@@ -96,7 +96,7 @@ class Desk:
 
     def gallery(self, q: str = "", offset: int = 0, limit: int = 60) -> dict:
         """The working collection's shared SKINs: approved here first, newest first, then the
-        rest. Your own approved NFTs and uploads show too, marked local."""
+        rest. Your own approved pfps and uploads show too, marked local."""
         shared = Gallery.at(self.studio.slug, self.root)
         here: list[tuple[float, dict]] = []
         mine = set()
@@ -144,7 +144,7 @@ class Desk:
         fingerprint, gallery = meta.get("fingerprint"), self.studio.gallery_for(meta)
         if gallery and not replace:
             gallery.ask_first(fingerprint, meme_id)
-        # Your own NFTs and uploads go to collection/mine/, never to a gallery.
+        # Your own pfps and uploads go to collection/mine/, never to a gallery.
         folder = self.root / "collection" / "skins" / gallery.folder.name if gallery else None
         try:
             png = self.library.approve(meme_id, run_number, try_number, folder or self.mine_out)
@@ -187,7 +187,7 @@ class Desk:
         return published, elsewhere
 
     def _shared(self, meta: dict) -> str | None:
-        """Where the page shows this NFT's shared SKIN, if the gallery has one."""
+        """Where the page shows this pfp's shared SKIN, if the gallery has one."""
         picture = self.studio.shared_skin(meta)
         return self.shared_url(picture.parent.parent.name, picture.stem) if picture else None
 

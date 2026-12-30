@@ -69,7 +69,7 @@ class Library:
     def add_subject(self, subject: Subject, *, today: date, filename: str = "") -> str:
         """Store a figure to make a SKIN of, and return its id.
 
-        An NFT (from a collection or not) is named by its fingerprint only, and an item that
+        A pfp (from a collection or not) is named by its fingerprint only, and an item that
         already exists for it is reused. An upload has no fingerprint, so it stays local (never
         in the shared gallery) and is named after its file."""
         if subject.kind == "upload":

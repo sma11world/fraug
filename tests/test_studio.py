@@ -60,7 +60,7 @@ def test_an_nft_by_any_id_form_is_one_item(tmp_path):
 def test_bad_ids_no_collection_and_a_dead_chain_say_so(tmp_path):
     with pytest.raises(ValueError):
         make_studio(tmp_path).add_nft("Name #02690")
-    with pytest.raises(NotConfigured, match="No NFT collection configured."):
+    with pytest.raises(NotConfigured, match="No pfp collection configured."):
         make_studio(tmp_path, collection=False).add_nft(FP_23)
 
     class Dead(FakeChain):

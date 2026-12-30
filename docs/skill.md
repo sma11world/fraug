@@ -10,7 +10,7 @@ it, and each is optional:
 | `character/skill/about.md` | A part of the skill's README |
 | `character/skill/reviewing.md` | What to check on this character |
 | `character/skill/history.md` | How its rules were learned |
-| `character/skill/examples/<key>-bad.webp`, `<key>-good.webp` | Pairs of the same NFT, rejected and approved |
+| `character/skill/examples/<key>-bad.webp`, `<key>-good.webp` | Pairs of the same pfp, rejected and approved |
 
 Its name is the character's with `-skin` after it, unless `character.toml` has `[skill] name`.
 `[skill] home` is where you publish it; the skill's install steps need it.

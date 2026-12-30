@@ -30,9 +30,9 @@ they cost before you press them.
 | `make init CAP=20` | free | Your local settings (required first) |
 | `make run` | per click | The page: SKIN, Meme and REVIEW tabs, and `/teach` |
 | `make mcp` | per request | The tools inside a [chat app](chat.md) |
-| `make batch N=20` | N pictures | SKINs for random NFTs of the collection that don't have one |
+| `make batch N=20` | N pictures | SKINs for random pfps of the collection that don't have one |
 | `make check-character` | free | What is wrong with `character/`, or still missing |
-| `make add-collection` | free | Add an [NFT collection](collections.md), step by step |
+| `make add-collection` | free | Add an [pfp collection](collections.md), step by step |
 | `make gallery` | free | Share approved SKINs the gallery doesn't have yet |
 | `make check-gallery` | free | What CI checks on a pull request |
 | `make rules` | free | Which traits keep failing, to `playbook/report.md` (local) |

@@ -1,13 +1,13 @@
 ---
 name: {skill}
-description: Turn any picture or NFT into {a_name} ({description}), as a profile picture or as a meme with {names} in place of its people. Use when someone wants {a_name} pfp, avatar or SKIN, uploads a picture or a meme to turn into {names}, gives a Cardano NFT ({nft_id}), or asks for another try. Also use to set up the fraug tool, {ask_about} or explain its words.
+description: Turn any picture or pfp into {a_name} ({description}), as a profile picture or as a meme with {names} in place of its people. Use when someone wants {a_name} pfp, avatar or SKIN, uploads a picture or a meme to turn into {names}, gives a Cardano pfp ({nft_id}), or asks for another try. Also use to set up the fraug tool, {ask_about} or explain its words.
 ---
 
 # Make {a_name}
 
 {name} is {description}. This skill makes two things with it:
 
-- **a profile picture (a SKIN):** {a_name} wearing what a figure wears, from any Cardano NFT or
+- **a profile picture (a SKIN):** {a_name} wearing what a figure wears, from any Cardano pfp or
   any picture;
 - **a meme:** the person's picture with every person in it replaced by {a_name}.
 
@@ -18,7 +18,7 @@ description: Turn any picture or NFT into {a_name} ({description}), as a profile
 - **Never approve, save a rule or spend on your own.** Those are the person's clicks and answers.
 - **Never handle the fal key.** Don't ask for it in chat, don't read or print `.env`, and don't put
   a key in a command. The person types it into their own terminal.
-- **Name NFTs only by fingerprint** (`asset1…`). Never write an NFT's readable name or its
+- **Name pfps only by fingerprint** (`asset1…`). Never write a pfp's readable name or its
   collection's name in chat, file names, commits or pull requests.
 
 ## 1. Connect
@@ -37,15 +37,15 @@ instead: both are in `references/setup.md`.
 | They want | Call | Pictures paid for |
 |---|---|---|
 <!-- if collection -->
-| {A_name} from an NFT | `make_skin(asset="asset1…")` | 1, or none if it's already approved or in the shared gallery |
+| {A_name} from a pfp | `make_skin(asset="asset1…")` | 1, or none if it's already approved or in the shared gallery |
 <!-- end -->
 <!-- if no_collection -->
-| {A_name} from an NFT | `make_skin(asset="<unit hex>")` | 1, or none if it's already approved |
+| {A_name} from a pfp | `make_skin(asset="<unit hex>")` | 1, or none if it's already approved |
 <!-- end -->
 | {A_name} from a picture | `make_skin(image_path="/full/path.png")` | 1 |
 | Another try, or a change | `regen_skin(…, note="…")` with the same asset or picture | 1 |
 | A meme | `fraugify_meme(image_path="/full/path.png")` | a few: `init` says how many |
-| A meme with one NFT's {name} | the same, with `asset="{asset}"` | a few |
+| A meme with one pfp's {name} | the same, with `asset="{asset}"` | a few |
 | What's spent and left | `spend()` | none |
 
 - The tools read pictures from the computer. If one was only pasted in the chat, ask for its path.
@@ -92,7 +92,7 @@ instead: both are in `references/setup.md`.
 | Share SKINs, teach a trait, propose a rule, add a collection | `references/contributing.md` |
 <!-- end -->
 <!-- if no_collection -->
-| Change a rule, add an NFT collection | `references/contributing.md` |
+| Change a rule, add a pfp collection | `references/contributing.md` |
 <!-- end -->
 | Know what a word means | `references/lingo.md` |
 <!-- if history -->

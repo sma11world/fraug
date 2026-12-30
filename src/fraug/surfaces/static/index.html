@@ -229,14 +229,14 @@
 
   <div class="nft-in" id="nft-in">
     <form id="nft-form">
-      <input id="asset" autocomplete="off" spellcheck="false" aria-label="NFT asset ID"
-             placeholder="asset1… fingerprint, or the unit hex of any Cardano NFT">
+      <input id="asset" autocomplete="off" spellcheck="false" aria-label="pfp asset ID"
+             placeholder="asset1… fingerprint, or the unit hex of any Cardano pfp">
       <button type="submit">Load</button>
       <button type="button" id="random" data-needs="collection">Random</button>
     </form>
-    <p class="hint">Loading pulls the NFT from the blockchain. That's free; only Fraugify costs money.
-      Any Cardano NFT works by its full unit hex (policy + name).</p>
-    <p class="own">Not on Cardano, or not an NFT?
+    <p class="hint">Loading pulls the pfp from the blockchain. That's free; only Fraugify costs money.
+      Any Cardano pfp works by its full unit hex (policy + name).</p>
+    <p class="own">Not on Cardano, or not a pfp?
       <button type="button" class="linkish" id="skin-upload">Upload any character picture</button>
       and it becomes <span data-word="one"></span> too. These stay on your machine<span data-needs="collection">, never in the shared gallery</span>.
       <input type="file" id="skin-file" accept="image/png,image/jpeg,image/webp" hidden></p>
@@ -314,7 +314,7 @@
 
 <dialog id="replace" aria-labelledby="replace-title">
   <form method="dialog">
-    <h2 id="replace-title">The gallery already has a SKIN of this NFT</h2>
+    <h2 id="replace-title">The gallery already has a SKIN of this pfp</h2>
     <p>It was made elsewhere. Replacing it changes the shared picture for everyone.</p>
     <div class="pair">
       <figure><img id="replace-shared" alt="The shared SKIN"><figcaption>In the gallery</figcaption></figure>
@@ -342,7 +342,7 @@ function showCharacter() {
   document.title = `${c.name} input ${c.name} output`;
   document.querySelectorAll("[data-word]").forEach((el) => { el.textContent = c[el.dataset.word] || ""; });
   document.querySelectorAll('[data-needs="collection"]').forEach((el) => { el.hidden = !c.collections; });
-  if (!c.collections) $("asset").placeholder = "the full unit hex of any Cardano NFT";
+  if (!c.collections) $("asset").placeholder = "the full unit hex of any Cardano pfp";
 }
 
 function reasonButtons() {
@@ -391,7 +391,7 @@ async function api(path, options = {}) {
   return body;
 }
 
-// Approving publishes. If the gallery's SKIN of this NFT was made elsewhere, show both and ask.
+// Approving publishes. If the gallery's SKIN of this pfp was made elsewhere, show both and ask.
 // Returns false if the person kept the shared one.
 async function approveTry(id, run, n, picture) {
   const send = (replace) => api(`/api/memes/${encodeURIComponent(id)}/approve`, {
@@ -739,7 +739,7 @@ async function loadGrid() {
     card.className = "card";
     card.dataset.id = item.id;
     card.innerHTML = `
-      <div class="nftcol"><img alt="NFT" src="${item.input}" loading="lazy"><div class="mono"></div><div class="claude" hidden></div></div>
+      <div class="nftcol"><img alt="pfp" src="${item.input}" loading="lazy"><div class="mono"></div><div class="claude" hidden></div></div>
       <img class="skin" alt="SKIN" src="${shown.thumbs[pick.try - 1]}" loading="lazy">
       <span class="x">✕ redo</span>
       <span class="asidetag">set aside</span>
@@ -798,7 +798,7 @@ async function loveCard(card, pick) {
   } catch (error) { btn.disabled = false; alert(error.message); }
 }
 
-// Claude's first look (make prescreen): a suggestion shown under the NFT, never acted on alone.
+// Claude's first look (make prescreen): a suggestion shown under the pfp, never acted on alone.
 function showClaude(el, verdict) {
   if (!verdict) return;
   el.hidden = false;
@@ -842,7 +842,7 @@ $("grid-go").onclick = async () => {
     window.scrollTo({ top: 0 });
     await refresh();
     const n = done.already_shared;
-    if (n) alert(`${n} left to review: the gallery already has ${n === 1 ? "a SKIN of that NFT" : "SKINs of those NFTs"}, made elsewhere. Approve one with ♥ to compare and replace it.`);
+    if (n) alert(`${n} left to review: the gallery already has ${n === 1 ? "a SKIN of that pfp" : "SKINs of those pfps"}, made elsewhere. Approve one with ♥ to compare and replace it.`);
   } catch (error) { alert(error.message); }
   finally { $("grid-go").disabled = false; }
 };
@@ -872,7 +872,7 @@ function showCounts(data) {
   $("review-counts").innerHTML =
     `<b>${c.approved}</b> approved · ${c.generated - c.approved - (c.aside || 0)} to review` +
     (c.aside ? ` · ${c.aside} set aside` : "") +
-    ` · ${c.generated} generated` + (c.total ? ` of ${c.total.toLocaleString()} NFTs` : "");
+    ` · ${c.generated} generated` + (c.total ? ` of ${c.total.toLocaleString()} pfps` : "");
   $("redoing").textContent = data.redoing ? `redoing ${data.redoing} in the background…` : "";
 }
 
@@ -960,7 +960,7 @@ function reviewRow(item) {
         <button class="chip lastchip" title="Reuse the note you used last time">Last note</button>
       </div></div>
     <div class="ractions"><span class="lock" hidden>🔒 Approved · locked</span><button class="unlock" hidden>Unlock to edit</button><button class="unpark" hidden>Back to review</button><button class="redo">Redo · <span class="sc"></span></button><button class="skip">Skip</button>
-      <button class="restart" title="Fresh run from the NFT with no note; earlier runs move to an archive">Start over · <span class="sc"></span></button></div>`;
+      <button class="restart" title="Fresh run from the pfp with no note; earlier runs move to an archive">Start over · <span class="sc"></span></button></div>`;
   row.querySelector(".mono").textContent = item.fingerprint || item.id;
   showClaude(row.querySelector(".claude"), item.prescreen);
   row.querySelectorAll(".sc").forEach((el) => { el.textContent = skinCost(); });
@@ -1125,7 +1125,7 @@ async function redo(row, prompt = null) {
 
 async function restart(row) {
   if (rvBusy) return;
-  if (!confirm("Start over? Makes a fresh try from the NFT with no note (" + skinCost() + "). Earlier runs are kept in an archive folder but leave this row.")) return;
+  if (!confirm("Start over? Makes a fresh try from the pfp with no note (" + skinCost() + "). Earlier runs are kept in an archive folder but leave this row.")) return;
   rvBusy = true;
   const button = row.querySelector(".restart");
   button.disabled = true; button.textContent = "Starting over…";

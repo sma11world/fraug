@@ -37,10 +37,10 @@ _WRITING = threading.Lock()
 
 
 class AlreadyShared(Exception):
-    """The gallery has a SKIN of this NFT that came from somewhere else."""
+    """The gallery has a SKIN of this pfp that came from somewhere else."""
 
     def __init__(self, picture: Path | None):
-        super().__init__("The gallery already has a SKIN of this NFT, made elsewhere.")
+        super().__init__("The gallery already has a SKIN of this pfp, made elsewhere.")
         self.picture = picture
 
 

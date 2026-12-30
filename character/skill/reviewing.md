@@ -7,7 +7,7 @@ Check, in this order:
 2. **Eyes once** (`eyes`). Fraug's two white eyes appear exactly once. No extra eyes, spider
    dots or the figure's eyes behind glasses. Lenses are solid and dark; at most one eyewear item.
 3. **Nothing banned** (`ears`, `muzzle`, `teeth`). Ears only where a rule allows them: rat ears
-   (the generator picks none, small or big per NFT: see the line's `variant_rules`), floppy
+   (the generator picks none, small or big per pfp: see the line's `variant_rules`), floppy
    dog ears, small cat ears. No nose, muzzle or snout, no teeth, whiskers or tags. No hood unless
    a trait rule asks for one (Shark's hoodie), and never fur or hair. The face from the eyes down
    is green clay.

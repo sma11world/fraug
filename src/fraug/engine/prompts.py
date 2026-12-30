@@ -48,9 +48,9 @@ def build_mutation_prompt(
 ) -> str:
     """PFP prompt for images ordered: the character's references first, the figure last.
 
-    source: "collection" (the character's collection), "nft" (another NFT) or "upload".
+    source: "collection" (the character's collection), "nft" (another pfp) or "upload".
     Whatever the source, the result is always the character. seed (the fingerprint or item id)
-    picks the per-NFT variety choices, so redos of one NFT stay consistent. collection: whose
+    picks the per-pfp variety choices, so redos of one pfp stay consistent. collection: whose
     trait rules apply; the character's default collection if not given."""
     rules = collection or character.collection
     if reference_count == 1:

@@ -133,7 +133,7 @@ def lost_and_changed(root: Path, against: str) -> tuple[list[Skin], list[Skin]]:
     """(SKINs in `against` that are gone now, SKINs whose picture is different now).
 
     Compares the two sets of SKINs, wherever their folders are, so a move is fine and a rename
-    onto another NFT is a loss. `against` is taken where this branch left it; with no shared
+    onto another pfp is a loss. `against` is taken where this branch left it; with no shared
     history, as it is. "Now" is what git has staged, which is the commit itself in CI."""
     from fraug.sources.registry import load_all
 

@@ -78,7 +78,7 @@ def test_the_page_makes_and_keeps_every_kind_of_picture(made, tmp_path):
             assert refused.status_code == 400
             assert "fraug add-collection" in refused.json()["error"]
         teaching = client.get("/api/teach")
-        assert teaching.status_code == 400 and "no NFT collection" in teaching.json()["error"]
+        assert teaching.status_code == 400 and "no pfp collection" in teaching.json()["error"]
 
 
 def test_the_page_hides_what_needs_a_collection():
@@ -91,7 +91,7 @@ def test_chat_makes_every_kind_of_picture(made, tmp_path):
     studio, model = made
     tools = Tools(studio)
     guide = call(tools, "init")["content"][0]["text"]
-    assert "no NFT collection" in guide and "Cardano policy" not in guide
+    assert "no pfp collection" in guide and "Cardano policy" not in guide
     assert "fingerprint" not in guide + str(mcp.tool_list(studio.character))
     picture = tmp_path / "toy.png"
     picture.write_bytes(png_bytes())
@@ -118,7 +118,7 @@ def test_the_commands_that_need_a_collection_say_so(root, monkeypatch, capsys):
         batch.main()
     out, err = capsys.readouterr()
     for said in (out, *err.strip().splitlines(), str(stopped.value)):
-        assert "no NFT collection yet. Add one with `fraug add-collection`" in said, said
+        assert "no pfp collection yet. Add one with `fraug add-collection`" in said, said
 
 
 def test_there_is_nothing_to_check_in_the_gallery(root, capsys):
