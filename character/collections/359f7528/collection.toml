@@ -1,0 +1,21 @@
+policy = "359f7528061497ac217e556706220adbe1755f14642523ce7150dcbe"
+figure = "a hand-drawn ink character in black, white and orange from an NFT collection. Keep its white background with black ink speckles, its black ink lines, any words exactly as written, and anything it holds or carries"
+dropped_words = [
+    "tag",
+    "teeth",
+    "tooth",
+    "nose",
+    "whisker",
+    "ear",
+]
+dropped_traits = [
+    "Earring",
+]
+variants = []
+
+[traits]
+
+[source]
+chain = "cardano"
+assets = 77
+added = "2026-12-30"
