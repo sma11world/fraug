@@ -1,6 +1,6 @@
 # fraug
 
-**fraugs** are handmade clay frogs. This repo is the tool that makes them, and all 3,143 it has made
+**fraugs** are handmade clay frogs. This repo is the tool that makes them, and all 3,220 it has made
 so far. See them at **[sma11world.github.io/fraug-skin](https://sma11world.github.io/fraug-skin/)**.
 
 <img src="character/refs/fraug-original.png" width="320" alt="fraug, a green clay frog with big white eyes">
