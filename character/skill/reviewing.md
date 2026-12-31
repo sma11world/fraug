@@ -16,3 +16,4 @@ Check, in this order:
 5. **The costume is the figure's** (`other`, say what). Headwear color, clothing, lettering,
    props and eyewear come from the figure. Missing glasses the figure wears, or costume colors
    that aren't the figure's, is a miss.
+6. **Hands** (`other`, say so). Any hand that shows has exactly 3 fingers and 1 thumb.

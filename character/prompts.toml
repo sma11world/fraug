@@ -26,7 +26,8 @@ and do not draw a small frog wearing a costume."""
 meme = """Image 1 is a meme. {refs} a fraug: a small handmade clay frog character. Fraugs are \
 a species, so each fraug you draw may differ in color, size, clothing and expression, \
 but must clearly be the same kind of clay frog: same body shape, same clay texture \
-and same face style as the reference. Recreate image 1 with every person or character \
+and same face style as the reference. Any hand that shows has exactly 3 fingers and \
+1 thumb. Recreate image 1 with every person or character \
 replaced by a fraug. Each fraug takes the pose, gesture, expression, clothing and \
 position of the one it replaces. Keep everything else in image 1 the same: framing, \
 background, objects, lighting, and any text or captions, letter for letter."""
@@ -36,7 +37,7 @@ Recreate image 1 with every person or character replaced by this exact fraug. Ev
 copy keeps the fraug's exact colors, markings, ears, accessories and other features \
 from the reference, so they are all clearly the same fraug, and takes the pose, gesture, \
 expression and position of the one it replaces (it may also wear that one's clothing \
-where it fits). Keep everything else in image 1 the same: framing, background, objects, \
+where it fits). Any hand that shows has exactly 3 fingers and 1 thumb. Keep everything else in image 1 the same: framing, background, objects, \
 lighting, and any text or captions, letter for letter."""
 
 refine = """Image 1 is a finished profile picture of a handmade clay character. Keep everything \
