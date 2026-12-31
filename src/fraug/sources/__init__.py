@@ -13,7 +13,7 @@ from dataclasses import dataclass
 from pathlib import Path
 from typing import Literal
 
-from fraug.character import NO_COLLECTION, Character, CollectionRules
+from fraug.character import NO_COLLECTION, Character, CollectionRules, hand_traits
 from fraug.sources.cardano import Asset, Collection
 
 Kind = Literal["collection", "nft", "upload"]
@@ -41,6 +41,8 @@ def of_asset(asset: Asset, source: Collection, *, character: Character) -> Subje
     """The subject for an asset already resolved from `source` (fetched once, then cached)."""
     image, traits = source.fetch(asset)
     own = collection_of(asset.policy, character)
+    if own and not traits:  # none on-chain: the collection's traits.json may have them
+        traits = hand_traits(character.root, own.slug, asset.fingerprint)
     return Subject(
         kind="collection" if own else "nft",
         image=image,

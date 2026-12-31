@@ -28,6 +28,7 @@ can't carry a readable name. Its files:
 | Path | What |
 |---|---|
 | `character/collections/<slug>/collection.toml` | policy, `[source]` (chain, asset count, date added) and the rules taught for it |
+| `character/collections/<slug>/traits.json` | optional: [traits written by hand](#when-a-collection-has-no-traits) |
 | `character/collections/<slug>/picks/fingerprints.txt` | its fingerprints, which CI checks gallery files against |
 | `character/collections/<slug>/picks/approved.json` | which try was approved for each SKIN |
 | `character/collections/<slug>/gallery/<fp>.webp` | approved SKINs |
@@ -35,6 +36,22 @@ can't carry a readable name. Its files:
 
 A new collection starts with no trait rules: they're taught for each collection. From the default
 collection it takes the figure's wording and the traits that are never drawn.
+
+## When a collection has no traits
+
+Trait rules need traits, and some collections have none in their on-chain metadata. Write them
+yourself in `character/collections/<slug>/traits.json`, by fingerprint:
+
+```json
+{
+  "asset1…": ["Top Hat", "Round Eyes"],
+  "asset1…": ["Crown", "Sword"]
+}
+```
+
+A pfp may be left out. The file is only used for pfps with no traits on-chain, and a pfp gets its
+traits when you first open it, so write them before making SKINs. `make check-character` says
+whether the file is valid, and `make check-gallery` whether every pfp is in the collection.
 
 ## Contribute SKINs
 
@@ -44,7 +61,8 @@ collection it takes the figure's wording and the traits that are never drawn.
    a SKIN of that pfp made elsewhere, the page shows both and asks; **Replace it** changes the
    shared one. **Unlock** keeps the shared SKIN until you approve another try.
 2. `make check-gallery` says `gallery OK`.
-3. Open a pull request with only that folder's `gallery/` and `picks/`. CI checks that each file is
+3. Open a pull request with only that folder's `gallery/` and `picks/`, and for a new collection
+   its `collection.toml` and `traits.json` too. CI checks that each file is
    named by a fingerprint of that collection, its size and format, that it has a picks entry and
    that it carries no photo metadata.
 

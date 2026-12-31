@@ -85,7 +85,9 @@ def check_all(root: Path) -> list[str]:
         return [f"character/: {error}"]
     problems = []
     for entry in entries:
-        problems += entry.gallery(root).check(label=f"{entry.slug}/")
+        gallery = entry.gallery(root)
+        problems += gallery.check(label=f"{entry.slug}/")
+        problems += _strangers(gallery.folder / "traits.json", gallery.fingerprints_file)
     for folder in sorted((Path(root) / "character" / "collections").glob("*/")):
         if folder.name not in {entry.slug for entry in entries}:
             problems.append(f"character/collections/{folder.name}/: has no collection.toml")
@@ -93,6 +95,18 @@ def check_all(root: Path) -> list[str]:
         if (Path(root) / old).exists():
             problems.append(f"{old}/: goes in character/collections/<slug>/{old}/ now")
     return problems
+
+
+def _strangers(traits: Path, fingerprints_file: Path) -> list[str]:
+    """Hand-written traits for pfps that aren't in the collection."""
+    if not (traits.is_file() and fingerprints_file.is_file()):
+        return []
+    known = set(fingerprints_file.read_text().split())
+    return [
+        f"{traits.parent.name}/{traits.name}: {fp}: not a fingerprint in the collection"
+        for fp in json.loads(traits.read_text())
+        if fp not in known
+    ]
 
 
 # --- nothing is lost --------------------------------------------------------------------------

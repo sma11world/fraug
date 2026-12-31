@@ -10,11 +10,17 @@ so far. See them at **[sma11world.github.io/fraug-skin](https://sma11world.githu
   (1024x1024).
 - **Meme mode**: drop in a meme and get it back with fraugs in place of its people.
 
+## Which one do you want?
+
+- **fraug wearing your collection:** [add the collection](docs/collections.md), approve SKINs on the
+  page and open a pull request. No traits on-chain?
+  [Write them in one file](docs/collections.md#when-a-collection-has-no-traits).
+- **Your own character, in your own style:** don't fork this one.
+  [Start your own project](docs/your-own-character.md) with one command; it can become its own
+  chat skill.
+
 **In a chat:** install the skill, **[fraug-skin](https://github.com/sma11world/fraug-skin)**, and
 ask Claude for a fraug.
-
-**For your own character:** the tool isn't tied to fraug. One command makes a project for yours:
-[your own character](docs/your-own-character.md).
 
 ## Run it
 

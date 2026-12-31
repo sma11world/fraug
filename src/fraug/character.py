@@ -416,6 +416,37 @@ def _check_guide_file(c: _Checker, folder: Path) -> None:
     c.problems += check_guide(data, rel)
 
 
+def traits_file(root: Path, slug: str) -> Path:
+    """Traits written by hand, for a collection whose metadata has none."""
+    return Path(root) / "collections" / slug / "traits.json"
+
+
+def _check_traits_file(c: _Checker, folder: Path) -> None:
+    path = traits_file(c.root, folder.name)
+    if not path.is_file():
+        return
+    rel = f"collections/{folder.name}/{path.name}"
+    try:
+        data = json.loads(path.read_text())
+    except ValueError as error:
+        c.add(rel, "", f"not valid JSON: {error}")
+        return
+    if not isinstance(data, dict):
+        c.add(rel, "", "must be a table: fingerprint -> list of traits")
+        return
+    for fingerprint, traits in data.items():
+        if not re.fullmatch(r"asset1[a-z0-9]+", fingerprint):
+            c.add(rel, fingerprint, "isn't an asset1… fingerprint")
+        if not all(t.strip() for t in c.strings(rel, fingerprint, traits)):
+            c.add(rel, fingerprint, "has an empty trait")
+
+
+def hand_traits(root: Path, slug: str, fingerprint: str) -> list[str]:
+    """The traits written by hand for one pfp, or []."""
+    path = traits_file(root, slug)
+    return json.loads(path.read_text()).get(fingerprint, []) if path.is_file() else []
+
+
 def article_for(name: str) -> str:
     """By its first letter. character.toml's `article` is for names that sound otherwise
     ("a unicorn", "an X-ray fish")."""
@@ -532,6 +563,7 @@ def check_character(root: Path = DEFAULT_DIR) -> list[str]:
     for folder in folders:
         _check_collection(c, folder, policies)
         _check_guide_file(c, folder)
+        _check_traits_file(c, folder)
     default = (meta or {}).get("default_collection")
     if isinstance(default, str) and default not in {f.name for f in folders}:
         c.add("character.toml", "default_collection", f"no collection folder collections/{default}")

@@ -30,6 +30,7 @@ from fraug.sources import (
     active_collection,
     kind_of,
     nft,
+    of_asset,
     random_nft,
     registry,
     rules_for,
@@ -790,3 +791,74 @@ def test_a_second_collection_leaves_character_toml_alone(root):
     before = (root / "character" / "character.toml").read_bytes()
     run(root, [NEW, "y", "n"])
     assert (root / "character" / "character.toml").read_bytes() == before
+
+
+# === traits written by hand (collections/<slug>/traits.json) ===
+
+
+class NoTraitsChain(FakeChain):
+    """A collection with an image for each pfp and no traits."""
+
+    def get_json(self, url, params=None, json_body=None):
+        rows = super().get_json(url, params, json_body)
+        if url.endswith("/asset_info"):
+            for entry in rows[0]["minting_tx_metadata"]["721"][self.policy].values():
+                del entry["Attributes"]
+        return rows
+
+
+def _write_traits(root, traits):
+    path = root / "collections" / FIRST_POLICY[:8] / "traits.json"
+    path.write_text(json.dumps(traits))
+
+
+def test_hand_written_traits_are_used_when_the_chain_has_none(tmp_path, tmp_character):
+    root, _ = tmp_character
+    chain = NoTraitsChain()
+    source = Collection(
+        tmp_path / "bare",
+        policy=FIRST_POLICY,
+        get_json=chain.get_json,
+        get_bytes=chain.get_bytes,
+    )
+    asset = source.resolve(FIRST_POLICY + NAME_23)
+    assert of_asset(asset, source, character=load_character(root)).traits == ()
+    _write_traits(root, {FP_23: ["Top Hat", "Sword"]})
+    # The picture is cached by now: the file still counts.
+    assert of_asset(asset, source, character=load_character(root)).traits == ("Top Hat", "Sword")
+
+
+def test_traits_on_chain_win_over_hand_written_ones(collection, tmp_character):
+    root, _ = tmp_character
+    _write_traits(root, {FP_23: ["Top Hat"]})
+    subject = of_asset(collection.resolve(FP_23), collection, character=load_character(root))
+    assert subject.traits == ("Antenna", "Purple Background", "Open Eyes")
+
+
+@pytest.mark.parametrize(
+    "text, problem",
+    [
+        ("{", "not valid JSON"),
+        ("[]", "must be a table"),
+        ('{"Figure 23": ["Hat"]}', "isn't an asset1… fingerprint"),
+        ('{"asset1u2vaaz4fl4h20mczs2d5mjxujsqm28aasp9m5p": "Hat"}', "must be a list of strings"),
+        ('{"asset1u2vaaz4fl4h20mczs2d5mjxujsqm28aasp9m5p": [" "]}', "has an empty trait"),
+    ],
+)
+def test_the_checker_names_what_is_wrong_in_hand_written_traits(tmp_character, text, problem):
+    root, _ = tmp_character
+    path = root / "collections" / FIRST_POLICY[:8] / "traits.json"
+    path.write_text(text)
+    [found] = check_character(root)
+    assert found.startswith(f"collections/{FIRST_POLICY[:8]}/traits.json") and problem in found
+
+
+def test_hand_written_traits_must_belong_to_the_collection(root):
+    run(root, [NEW, "y", "n"])
+    path = NEW_FOLDER(root) / "traits.json"
+    path.write_text(json.dumps({fingerprint(NEW, NAMES[0]): ["Hat"]}))
+    assert check_all(root) == []
+    path.write_text(json.dumps({FP_23: ["Hat"]}))
+    assert check_all(root) == [
+        f"cdcdcdcd/traits.json: {FP_23}: not a fingerprint in the collection"
+    ]
